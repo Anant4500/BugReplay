@@ -1,0 +1,22 @@
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+
+const root = path.join(import.meta.dirname, '..');
+const envFile = path.join(root, '.env');
+process.loadEnvFile(existsSync(envFile) ? envFile : path.join(root, '.env.example'));
+
+export const adminDatabaseUrl = process.env.DATABASE_URL!;
+const testDatabaseUrl = new URL(adminDatabaseUrl);
+testDatabaseUrl.pathname = '/bugreplay_test';
+
+/** Integration tests use the local services, but their own database and bucket. */
+export const integrationEnv = {
+  DATABASE_URL: testDatabaseUrl.href,
+  S3_BUCKET: 'bugreplay-test',
+  REDIS_URL: process.env.REDIS_URL!,
+  S3_ENDPOINT: process.env.S3_ENDPOINT!,
+  S3_REGION: process.env.S3_REGION!,
+  S3_ACCESS_KEY_ID: process.env.S3_ACCESS_KEY_ID!,
+  S3_SECRET_ACCESS_KEY: process.env.S3_SECRET_ACCESS_KEY!,
+  WEB_ORIGIN: process.env.WEB_ORIGIN!,
+};

@@ -1,0 +1,12 @@
+node_modules/
+dist/
+coverage/
+packages/db/src/generated/
+*.tsbuildinfo
+*.log
+.env
+.env.*
+!.env.example
+.claude/
+CLAUDE.md
+.DS_Store

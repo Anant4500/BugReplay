@@ -1,0 +1,46 @@
+{
+  "name": "bugreplay",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "postinstall": "npm run generate -w @bugreplay/db",
+    "dev": "npm run setup && concurrently -k -n api,worker,web -c blue,magenta,green \"npm run dev -w @bugreplay/api\" \"npm run dev -w @bugreplay/worker\" \"npm run dev -w @bugreplay/web\"",
+    "setup": "npm run services:up && npm run db:deploy && npm run storage:setup",
+    "services:up": "docker compose up -d --wait",
+    "services:down": "docker compose down",
+    "db:deploy": "npm run migrate:deploy -w @bugreplay/db",
+    "db:migrate": "npm run migrate:dev -w @bugreplay/db --",
+    "storage:setup": "npm run storage:setup -w @bugreplay/api",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "npm run typecheck --workspaces --if-present && tsc -p tsconfig.json",
+    "test": "vitest run",
+    "test:unit": "vitest run --project unit --project web",
+    "test:integration": "vitest run --project integration",
+    "build": "npm run build -w @bugreplay/web"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "26.6.12",
+    "@types/pg": "8.23.1",
+    "concurrently": "10.1.0",
+    "eslint": "10.17.0",
+    "eslint-config-prettier": "10.2.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "jiti": "2.7.0",
+    "pg": "8.23.1",
+    "prettier": "3.10.3",
+    "tsx": "4.23.16",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.77.0",
+    "vitest": "5.1.2"
+  }
+}

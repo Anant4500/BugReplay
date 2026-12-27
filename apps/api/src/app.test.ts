@@ -1,0 +1,44 @@
+import request from 'supertest';
+import { expect, test } from 'vitest';
+import { createApp } from './app.ts';
+import type { HealthChecks } from './modules/health/health.service.ts';
+
+const up = () => Promise.resolve();
+const down = () => Promise.reject(new Error('connection refused at 10.0.0.5'));
+
+function appWith(checks: Partial<HealthChecks> = {}) {
+  return createApp({
+    webOrigin: 'http://localhost:5173',
+    healthChecks: { database: up, redis: up, storage: up, ...checks },
+  });
+}
+
+test('health is 200 when every service responds', async () => {
+  const response = await request(appWith()).get('/health');
+  expect(response.status).toBe(200);
+  expect(response.body).toEqual({
+    status: 'ok',
+    checks: { database: 'up', redis: 'up', storage: 'up' },
+  });
+});
+
+test.each(['database', 'redis', 'storage'] as const)(
+  'health is 503 when %s is down, without leaking the reason',
+  async (service) => {
+    const response = await request(appWith({ [service]: down })).get('/health');
+    expect(response.status).toBe(503);
+    expect(response.body).toMatchObject({ status: 'unavailable', checks: { [service]: 'down' } });
+    expect(response.text).not.toContain('10.0.0.5');
+  },
+);
+
+test('CORS always names the dashboard, never the calling site', async () => {
+  const response = await request(appWith()).get('/health').set('Origin', 'https://evil.test');
+  expect(response.headers['access-control-allow-origin']).toBe('http://localhost:5173');
+});
+
+test('unknown paths return a JSON 404', async () => {
+  const response = await request(appWith()).get('/nope');
+  expect(response.status).toBe(404);
+  expect(response.body).toEqual({ error: 'Not found' });
+});

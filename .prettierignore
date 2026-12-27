@@ -1,0 +1,7 @@
+.claude/
+skills-lock.json
+package-lock.json
+packages/db/src/generated/
+packages/db/prisma/migrations/
+dist/
+coverage/

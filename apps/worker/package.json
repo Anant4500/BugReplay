@@ -1,0 +1,16 @@
+{
+  "name": "@bugreplay/worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch --env-file=../../.env src/index.ts",
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@bugreplay/shared": "*",
+    "bullmq": "6.9.3",
+    "ioredis": "6.2.0",
+    "zod": "4.6.7"
+  }
+}

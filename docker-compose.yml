@@ -1,0 +1,49 @@
+# Local development services. Ports are bound to this machine only.
+name: bugreplay
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: bugreplay
+      POSTGRES_PASSWORD: bugreplay
+      POSTGRES_DB: bugreplay
+    ports: ['127.0.0.1:5432:5432']
+    volumes: ['postgres-data:/var/lib/postgresql']
+    healthcheck:
+      # -h forces TCP: the image's first-run setup server only listens on a socket.
+      test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'bugreplay', '-d', 'bugreplay']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:8-alpine
+    # BullMQ needs noeviction, otherwise Redis may silently drop jobs.
+    command: ['redis-server', '--appendonly', 'yes', '--maxmemory-policy', 'noeviction']
+    ports: ['127.0.0.1:6379:6379']
+    volumes: ['redis-data:/data']
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  storage:
+    image: chrislusf/seaweedfs:4.59
+    command: ['server', '-dir=/data', '-ip.bind=0.0.0.0', '-volume.max=100', '-s3']
+    environment:
+      AWS_ACCESS_KEY_ID: bugreplay-local
+      AWS_SECRET_ACCESS_KEY: bugreplay-local-secret
+    ports: ['127.0.0.1:8333:8333']
+    volumes: ['storage-data:/data']
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:8333/healthz']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  postgres-data:
+  redis-data:
+  storage-data:
