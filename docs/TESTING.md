@@ -9,13 +9,17 @@
 
 ## Handbook cases
 
-| ID  | Scenario                        | Status                                   |
-| --- | ------------------------------- | ---------------------------------------- |
-| T01 | Type a password and card number | Done, `sdk.e2e.ts`                       |
-| T02 | Element with `data-private`     | Done in the SDK, replay follows in M6    |
-| T10 | User B opens user A's data      | Done for projects, sessions follow in M5 |
-| T11 | Reused refresh token            | Done, `auth.integration.test.ts`         |
-| T13 | S3 or API is down               | Done for the website, S3 follows in M5   |
+| ID  | Scenario                        | Status                                                      |
+| --- | ------------------------------- | ----------------------------------------------------------- |
+| T01 | Type a password and card number | Done, `sdk.e2e.ts`                                          |
+| T02 | Element with `data-private`     | Done in the SDK, replay follows in M6                       |
+| T04 | Wrong key or origin             | Done, `ingest.integration.test.ts`                          |
+| T05 | Too many requests               | Done, `ingest.integration.test.ts`                          |
+| T06 | Gzip bomb or huge body          | Done, `read-batch.test.ts` and `ingest.integration.test.ts` |
+| T07 | Invalid JSON or shape           | Done, `read-batch.test.ts`                                  |
+| T10 | User B opens user A's data      | Done for projects, sessions follow in M5                    |
+| T11 | Reused refresh token            | Done, `auth.integration.test.ts`                            |
+| T13 | S3 or API is down               | Done for the website, S3 follows in M5                      |
 
 The other cases belong to later modules.
 

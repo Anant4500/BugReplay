@@ -307,6 +307,20 @@ test('a refused key stops the recording and its requests', async ({ page, ingest
   expect(ingest.methods).toHaveLength(1);
 });
 
+test('a page that the server always refuses as too large does not send forever', async ({
+  page,
+  ingest,
+  open,
+}) => {
+  ingest.answer = () => 413;
+  await open();
+  await page.waitForTimeout(1500);
+  await page.click('#add');
+  await page.waitForTimeout(5500);
+  expect(ingest.methods.length).toBeLessThanOrEqual(3);
+  expect(await page.evaluate(() => window.fetch.name)).toBe('fetch');
+});
+
 test('the browser functions behave exactly as before for the website', async ({ page, open }) => {
   await open();
   const result = await page.evaluate(async () => {

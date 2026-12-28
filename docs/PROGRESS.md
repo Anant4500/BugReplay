@@ -10,16 +10,16 @@
   origins, and the project pages
 - **M3 SDK:** recording with masking, error, console and request capture, sessions, batching, retries,
   a playground, and tests in a real browser
+- **M4 Ingest:** the public endpoint with limits, a daily quota, safe decompression and validation, plus
+  the code snippet on the project page
 
 ## Next
 
-- **M4 Ingest:** the public endpoint that receives batches, with limits and validation
+- **M5 Storage:** save batches in S3 and index sessions in PostgreSQL
 
 ## Open points
 
-- The SDK sends to a test server until M4. The batch format is `ingestBatchSchema` in
-  `packages/shared`, and the key is in the address (`?key=`).
-- `allowed_origins` is saved but not enforced until M4.
+- Accepted batches are checked but not saved until M5.
 - The SDK has no published build yet. That and npm belong to M12.
 - Projects cannot be deleted yet. That must also delete recordings from S3, so it belongs to M10.
 - Expired logins stay in `refresh_tokens` until the cleanup job in M10.

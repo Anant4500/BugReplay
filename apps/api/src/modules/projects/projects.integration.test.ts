@@ -12,6 +12,7 @@ import { afterAll, expect, test } from 'vitest';
 import { createApp } from '../../app.ts';
 import { loadApiEnv } from '../../env.ts';
 import { createAccessTokens } from '../auth/access-token.ts';
+import type { IngestUsage } from '../ingest/ingest-usage.ts';
 
 const env = loadApiEnv();
 const prisma = createPrismaClient(env.DATABASE_URL);
@@ -26,6 +27,8 @@ const app = createApp({
   bcryptCost: 4,
   healthChecks: { database: up, redis: up, storage: up },
   limiterStore: () => new MemoryStore(),
+  // These tests never send recordings.
+  ingestUsage: {} as IngestUsage,
 });
 
 type Method = 'get' | 'post' | 'patch' | 'delete';

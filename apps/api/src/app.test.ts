@@ -4,6 +4,7 @@ import request from 'supertest';
 import { expect, test } from 'vitest';
 import { createApp } from './app.ts';
 import type { HealthChecks } from './modules/health/health.service.ts';
+import type { IngestUsage } from './modules/ingest/ingest-usage.ts';
 
 const up = () => Promise.resolve();
 const down = () => Promise.reject(new Error('connection refused at 10.0.0.5'));
@@ -16,6 +17,8 @@ function appWith(checks: Partial<HealthChecks> = {}) {
     prisma: {} as PrismaClient,
     bcryptCost: 4,
     limiterStore: () => new MemoryStore(),
+    // These tests never send recordings.
+    ingestUsage: {} as IngestUsage,
     healthChecks: { database: up, redis: up, storage: up, ...checks },
   });
 }

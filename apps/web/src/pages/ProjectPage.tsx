@@ -3,11 +3,12 @@ import { isAxiosError } from 'axios';
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { Button } from '../components/Button.tsx';
+import { CopyButton } from '../components/CopyButton.tsx';
 import { ConfirmButton } from '../components/ConfirmButton.tsx';
 import { OneFieldForm } from '../components/OneFieldForm.tsx';
 import { toErrorResponse } from '../lib/api.ts';
 import { useProject, useProjectActions } from '../lib/projects.ts';
-import { useSession } from '../lib/session.ts';
+import { apiUrl, useSession } from '../lib/session.ts';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -20,16 +21,6 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 function KeySection({ project }: { project: Project }) {
   const { rotateKey } = useProjectActions();
-  const [message, setMessage] = useState('');
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(project.publicKey);
-      setMessage('Copied');
-    } catch {
-      setMessage('Could not copy. Select the key and copy it yourself');
-    }
-  }
 
   return (
     <Section title="Project key">
@@ -41,10 +32,7 @@ function KeySection({ project }: { project: Project }) {
         <code className="rounded-md bg-slate-100 px-3 py-2 font-mono text-sm break-all">
           {project.publicKey}
         </code>
-        <Button onClick={() => void copy()}>Copy key</Button>
-        <span role="status" className="text-sm text-slate-600">
-          {message}
-        </span>
+        <CopyButton label="Copy key" text={project.publicKey} />
       </div>
       {project.role === 'owner' && (
         <div className="mt-4">
@@ -53,13 +41,42 @@ function KeySection({ project }: { project: Project }) {
             warning="The current key stops working at once. Websites that use it cannot record until you give them the new key."
             confirmLabel="Replace it now"
             cancelLabel="Keep current key"
-            onConfirm={async () => {
-              await rotateKey(project.id);
-              setMessage('New key created');
-            }}
+            onConfirm={() => rotateKey(project.id)}
           />
         </div>
       )}
+    </Section>
+  );
+}
+
+function InstallSection({ project }: { project: Project }) {
+  const code = `import { init } from 'bugreplay-sdk';
+
+init({
+  projectKey: '${project.publicKey}',
+  endpoint: '${apiUrl}/ingest/v1/batch',
+});`;
+
+  return (
+    <Section title="Add it to your website">
+      <p className="mt-1 text-slate-600">
+        Run this as early as possible on every page. Areas marked{' '}
+        <code className="font-mono text-sm">data-private</code> are never recorded.
+      </p>
+      <pre
+        tabIndex={0}
+        aria-label="Code for your website"
+        className="mt-4 overflow-x-auto rounded-md bg-slate-100 p-4 font-mono text-sm focus-visible:outline-2 focus-visible:outline-blue-700"
+      >
+        {code}
+      </pre>
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <CopyButton label="Copy code" text={code} />
+      </div>
+      <p className="mt-3 text-sm text-slate-600">
+        The package is not on npm yet. For now it is in this project’s{' '}
+        <code className="font-mono">packages/sdk</code> folder.
+      </p>
     </Section>
   );
 }
@@ -230,6 +247,7 @@ export function ProjectPage() {
       <h1 className="mt-3 text-2xl font-semibold wrap-anywhere">{project.name}</h1>
       <KeySection project={project} />
       <WebsitesSection project={project} />
+      <InstallSection project={project} />
       <MembersSection project={project} />
       {project.role === 'owner' && (
         <Section title="Project name">

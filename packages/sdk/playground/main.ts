@@ -6,9 +6,12 @@ const settings = window.name.startsWith('{')
   ? (JSON.parse(window.name) as Partial<InitOptions>)
   : {};
 
+// Set by `npm run playground -w bugreplay-sdk -- pk_…`, to record into a project of the real API.
+const realKey = import.meta.env.VITE_PROJECT_KEY as string | undefined;
+
 const bugreplay = init({
-  projectKey: 'pk_playground',
-  endpoint: 'http://localhost:4500/ingest/v1/batch',
+  projectKey: realKey ?? 'pk_playground',
+  endpoint: `http://localhost:${realKey ? 4000 : 4500}/ingest/v1/batch`,
   ...settings,
 });
 Object.assign(window, { bugreplay });

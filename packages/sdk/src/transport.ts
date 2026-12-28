@@ -11,6 +11,8 @@ type Bytes = Uint8Array<ArrayBuffer>;
 
 interface QueuedBatch {
   raw: Bytes;
+  /** True if the batch holds a full copy of the page. */
+  hasSnapshot: boolean;
   compressed?: Bytes;
   /** Set while a closing request for this batch is on its way. */
   closing?: Promise<Result>;
@@ -25,7 +27,7 @@ interface TransportOptions {
   /** The browser's own fetch, taken before the SDK wraps it. */
   fetch: typeof fetch;
   /** A batch was saved, so there is room in the queue again. */
-  onSaved: () => void;
+  onSaved: (hasSnapshot: boolean) => void;
   /** The server did not want one batch. The recording now has a hole. */
   onRefused: () => void;
   /** The key or website is not allowed. Sending more is pointless. */
@@ -73,6 +75,8 @@ export function createTransport(options: TransportOptions) {
         // A closing page must not cancel its own last request.
         ...(!keepalive && { signal: AbortSignal.timeout(TIMEOUT_MS) }),
       });
+      // Without reading the empty answer to its end, the browser's tools show the request as failed.
+      await response.text().catch(() => '');
       return readStatus(response.status);
     } catch {
       return 'retry';
@@ -115,7 +119,7 @@ export function createTransport(options: TransportOptions) {
       } else {
         failures = 0;
         remove(batch);
-        if (result === 'saved') options.onSaved();
+        if (result === 'saved') options.onSaved(batch.hasSnapshot);
         else options.onRefused();
       }
     }
@@ -125,9 +129,9 @@ export function createTransport(options: TransportOptions) {
   const sizeOf = ({ compressed, raw }: QueuedBatch) => (compressed ?? raw).length;
 
   return {
-    add(raw: Bytes) {
+    add(raw: Bytes, hasSnapshot: boolean) {
       if (stopped) return;
-      queue.push({ raw });
+      queue.push({ raw, hasSnapshot });
       void sendAll();
     },
 
@@ -150,9 +154,9 @@ export function createTransport(options: TransportOptions) {
     },
 
     /** Sends a last small batch at once, uncompressed, because compression would take too long. */
-    addBeforeClose(raw: Bytes) {
+    addBeforeClose(raw: Bytes, hasSnapshot: boolean) {
       if (stopped) return;
-      const batch: QueuedBatch = { raw };
+      const batch: QueuedBatch = { raw, hasSnapshot };
       batch.closing = post(batch, true);
       queue.push(batch);
       void sendAll();

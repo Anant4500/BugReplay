@@ -66,6 +66,25 @@ export function createAuthLimiters(store: LimiterStore) {
   };
 }
 
+export function createIngestLimiters(
+  store: LimiterStore,
+  limits: { perAddressPerMinute: number; perProjectPerMinute: number },
+  projectKey: (req: Request) => string,
+) {
+  return {
+    perAddress: createLimiter(store, 'ingest-ip', {
+      windowMs: MINUTE,
+      limit: limits.perAddressPerMinute,
+    }),
+    // One project's traffic must not use up the capacity of the others.
+    perProject: createLimiter(store, 'ingest-project', {
+      windowMs: MINUTE,
+      limit: limits.perProjectPerMinute,
+      keyGenerator: projectKey,
+    }),
+  };
+}
+
 /** Adding members tells the owner whether an email has an account, so it must not be endless. */
 export function createMemberLimiter(store: LimiterStore) {
   return createLimiter(store, 'add-member', {

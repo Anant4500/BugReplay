@@ -3,6 +3,10 @@
 /** The largest batch after decompression. The server refuses anything bigger. */
 export const MAX_BATCH_BYTES = 5 * 1024 * 1024;
 
+/** The largest batch as it travels, normally compressed. */
+export const MAX_BODY_BYTES = 2 * 1024 * 1024;
+
+export const MAX_EVENTS_PER_BATCH = 20_000;
 export const MAX_ERRORS_PER_BATCH = 20;
 export const MAX_REQUESTS_PER_BATCH = 200;
 

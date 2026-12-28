@@ -29,7 +29,22 @@ If Redis is down, login attempts are refused. Allowing them would remove the lim
 
 The project key is public by design. Allowed origins, limits and quotas protect ingest from M4 on.
 
+## Ingest
+
+| Threat                               | Protection                                                                   |
+| ------------------------------------ | ---------------------------------------------------------------------------- |
+| Another website uses a project's key | Exact list of allowed origins                                                |
+| A script fakes the `Origin` header   | Limits per address, per project and per day                                  |
+| A gzip bomb or huge body             | 2 MB as it arrives, and decompression stops at 5 MB                          |
+| Harmful or strange input             | Strict format, limits on the number of parts, no values in messages or logs  |
+| Small JSON that blocks the server    | Brackets are counted before parsing, and unzipped data is limited per minute |
+| One project slows down the others    | Its own request and daily limits                                             |
+| Someone searches for valid keys      | Wrong keys count for the address limit. Keys have 144 random bits            |
+
 ## Known limits
+
+- With a project's key and a faked `Origin`, someone can send false recordings until the daily limit
+  stops the project for that day. Replacing the key ends it.
 
 - Adding a member shows whether an email has an account. It is limited to 30 attempts per hour.
 - A person is added to a project without being asked, but can leave it.

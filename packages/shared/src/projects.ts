@@ -38,7 +38,9 @@ const projectNameSchema = z
   .string()
   .trim()
   .min(1, 'Enter a name')
-  .max(80, 'Use at most 80 characters');
+  .max(80, 'Use at most 80 characters')
+  // PostgreSQL cannot store a zero byte, and the request would fail with a server error.
+  .refine((name) => !name.includes('\0'), { error: 'This name contains an invalid character' });
 
 export const createProjectSchema = z.strictObject({ name: projectNameSchema });
 

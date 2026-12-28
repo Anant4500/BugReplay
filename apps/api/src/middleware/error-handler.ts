@@ -15,6 +15,12 @@ const statusByCode: Record<AppErrorCode, number> = {
   project_limit: 409,
   already_member: 409,
   cannot_remove_owner: 409,
+  // The SDK stops on 401 and 403, skips a batch on 400 and 413, and tries again on 429.
+  invalid_key: 401,
+  origin_not_allowed: 403,
+  daily_limit: 403,
+  too_large: 413,
+  invalid_batch: 400,
   rate_limited: 429,
 };
 

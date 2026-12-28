@@ -5,6 +5,7 @@ import { createApp } from './app.ts';
 import { loadApiEnv } from './env.ts';
 import { createStorage } from './lib/storage.ts';
 import { redisLimiterStore } from './middleware/rate-limit.ts';
+import { createIngestUsage } from './modules/ingest/ingest-usage.ts';
 
 const env = loadApiEnv();
 const prisma = createPrismaClient(env.DATABASE_URL);
@@ -17,6 +18,7 @@ const app = createApp({
   jwtSecret: env.JWT_ACCESS_SECRET,
   prisma,
   limiterStore: redisLimiterStore(redis),
+  ingestUsage: createIngestUsage(redis),
   healthChecks: {
     database: () => prisma.$queryRaw`SELECT 1`,
     redis: () => redis.ping(),

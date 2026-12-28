@@ -97,3 +97,25 @@ would have frozen the website.
 
 **Playwright is an addition to the handbook.** Closing pages, compression and duplicated tabs cannot be
 tested properly in a simulated browser.
+
+## M4: Ingest
+
+**Checks run from cheap to expensive.** Bad traffic is refused before its body is read or unzipped.
+
+**No cache for the project key.** The dashboard promises that a replaced key stops at once. One indexed
+query per batch is the price, to be measured in M12.
+
+**The daily limit answers 403, not 429.** The SDK tries again after a 429, so every open tab would keep
+sending all day.
+
+**The SDK stops after two refusals without an accepted copy of the page.** Before this, one tab with a
+page that is too large sent 4,418 requests in 7 seconds.
+
+**`gzip=1` in the address decides about decompression, not a header.** Express would unzip by header
+without our size cap.
+
+**The structure is counted before `JSON.parse`.** Parsing blocks the whole server. Four kilobytes of gzip
+can hold two million brackets, which took about half a second. A quick scan refuses this first. For the
+same reason, unzipped data has its own limit for each project and minute.
+
+**Nothing is accepted without Redis.** There would be no limits, and the SDK keeps the data anyway.

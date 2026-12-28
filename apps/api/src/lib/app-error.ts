@@ -10,6 +10,11 @@ export type AppErrorCode =
   | 'user_not_found'
   | 'already_member'
   | 'cannot_remove_owner'
+  | 'invalid_key'
+  | 'origin_not_allowed'
+  | 'daily_limit'
+  | 'too_large'
+  | 'invalid_batch'
   | 'rate_limited';
 
 /** An expected problem that the client may see. Services throw it without knowing about HTTP. */

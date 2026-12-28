@@ -40,8 +40,8 @@ afterEach(() => vi.useRealTimers());
 
 test('batches are compressed and sent one after another, without cookies or the page address', async () => {
   const { transport, sent, texts } = setUp(() => 202);
-  transport.add(bytes('one'));
-  transport.add(bytes('two'));
+  transport.add(bytes('one'), false);
+  transport.add(bytes('two'), false);
   await eventually(() => expect(texts()).toEqual(['one', 'two']));
   expect(sent[0]!.url.href).toBe('https://api.test/ingest/v1/batch?key=pk_test&gzip=1');
   expect(sent[0]!.init).toMatchObject({
@@ -56,8 +56,8 @@ test.each([500, 503, 429, 408])(
   'after a %s it waits longer each time and loses nothing',
   async (status) => {
     const { transport, texts, onSaved } = setUp((call) => (call <= 3 ? status : 202));
-    transport.add(bytes('one'));
-    transport.add(bytes('two'));
+    transport.add(bytes('one'), false);
+    transport.add(bytes('two'), false);
     await eventually(() => expect(texts()).toHaveLength(1));
     await vi.advanceTimersByTimeAsync(200);
     expect(texts()).toHaveLength(1);
@@ -71,7 +71,7 @@ test('a lost connection is treated like a busy server', async () => {
   const { transport, texts } = setUp((call) =>
     call === 1 ? Promise.reject(new TypeError('Failed to fetch')) : 202,
   );
-  transport.add(bytes('one'));
+  transport.add(bytes('one'), false);
   await eventually(() => expect(texts()).toHaveLength(1));
   await vi.advanceTimersByTimeAsync(1000);
   await eventually(() => expect(texts()).toEqual(['one', 'one']));
@@ -79,35 +79,35 @@ test('a lost connection is treated like a busy server', async () => {
 
 test.each([401, 403, 404])('a %s stops all sending for good', async (status) => {
   const { transport, texts, onStop } = setUp(() => status);
-  transport.add(bytes('one'));
-  transport.add(bytes('two'));
+  transport.add(bytes('one'), false);
+  transport.add(bytes('two'), false);
   await eventually(() => expect(onStop).toHaveBeenCalledTimes(1));
-  transport.add(bytes('three'));
+  transport.add(bytes('three'), false);
   await vi.advanceTimersByTimeAsync(60_000);
   expect(texts()).toEqual(['one']);
 });
 
 test('one refused batch is skipped and reported, and the next one is sent', async () => {
   const { transport, texts, onRefused } = setUp((call) => (call === 1 ? 400 : 202));
-  transport.add(bytes('one'));
-  transport.add(bytes('two'));
+  transport.add(bytes('one'), false);
+  transport.add(bytes('two'), false);
   await eventually(() => expect(texts()).toEqual(['one', 'two']));
   expect(onRefused).toHaveBeenCalledTimes(1);
 });
 
 test('it says when too much is waiting', () => {
   const { transport } = setUp(() => new Promise(() => {}));
-  transport.add(randomBytes(MAX_QUEUE_BYTES - 1));
+  transport.add(randomBytes(MAX_QUEUE_BYTES - 1), false);
   expect(transport.isFull()).toBe(false);
-  transport.add(randomBytes(1));
+  transport.add(randomBytes(1), false);
   expect(transport.isFull()).toBe(true);
 });
 
 test('before closing, waiting batches are sent again within the browser limit', () => {
   const { transport, sent } = setUp(() => new Promise(() => {}));
-  transport.add(randomBytes(40_000));
-  transport.add(randomBytes(30_000));
-  transport.add(randomBytes(5000));
+  transport.add(randomBytes(40_000), false);
+  transport.add(randomBytes(30_000), false);
+  transport.add(randomBytes(5000), false);
   const left = transport.sendWaitingBeforeClose();
   const closing = sent.filter(({ init }) => init.keepalive);
   expect(closing.map(({ init }) => (init.body as Uint8Array).length)).toEqual([40_000, 5000]);
@@ -116,7 +116,7 @@ test('before closing, waiting batches are sent again within the browser limit', 
 
 test('a closing batch that fails is sent normally if the page stays open', async () => {
   const { transport, sent } = setUp((call) => (call === 1 ? 500 : 202));
-  transport.addBeforeClose(bytes('last'));
+  transport.addBeforeClose(bytes('last'), false);
   await vi.advanceTimersByTimeAsync(1000);
   await eventually(() => expect(sent.map(({ init }) => init.keepalive)).toEqual([true, false]));
 });

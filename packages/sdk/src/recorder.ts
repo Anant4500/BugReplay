@@ -1,6 +1,7 @@
 import {
   MAX_BATCH_BYTES,
   MAX_ERRORS_PER_BATCH,
+  MAX_EVENTS_PER_BATCH,
   MAX_REQUESTS_PER_BATCH,
   MAX_URL_LENGTH,
 } from '@bugreplay/shared/ingest-limits';
@@ -24,6 +25,9 @@ const SEND_AT_BYTES = 256 * 1024;
 const FULL_SNAPSHOT_EVERY_MS = 4 * 60_000;
 /** Leaves room for the parts of a batch around its events. */
 const MAX_EVENT_BYTES = MAX_BATCH_BYTES - 1024 * 1024;
+
+/** After this many refused batches without an accepted copy of the page, recording is pointless. */
+const MAX_REFUSALS = 2;
 
 const FULL_SNAPSHOT = 2;
 const INCREMENTAL = 3;
@@ -50,7 +54,9 @@ export function startRecorder(options: ResolvedOptions): Recorder {
   /** True after events were dropped. Recording continues from a new full snapshot. */
   let paused = false;
 
-  let events: { json: string; bytes: number }[] = [];
+  let refusals = 0;
+
+  let events: { json: string; bytes: number; isSnapshot: boolean }[] = [];
   let eventBytes = 0;
   let errors: ErrorRecord[] = [];
   let requests: RequestRecord[] = [];
@@ -59,10 +65,17 @@ export function startRecorder(options: ResolvedOptions): Recorder {
     endpoint: options.endpoint,
     projectKey: options.projectKey,
     fetch: window.fetch.bind(window),
-    onSaved: () => {
+    onSaved: (hasSnapshot) => {
+      if (hasSnapshot) refusals = 0;
       if (paused && !transport.isFull()) resumeWithSnapshot();
     },
-    onRefused: resumeWithSnapshot,
+    onRefused: () => {
+      // A new copy fills the hole. If the page itself is what the server refuses, for example
+      // because it is too large, sending it again would go on forever.
+      refusals += 1;
+      if (refusals >= MAX_REFUSALS) stop();
+      else resumeWithSnapshot();
+    },
     onStop: stop,
   });
 
@@ -73,10 +86,14 @@ export function startRecorder(options: ResolvedOptions): Recorder {
   }
 
   /** Takes waiting events up to a size and builds one batch, or null if nothing fits. */
-  function takeBatch(maxEventBytes: number): Uint8Array<ArrayBuffer> | null {
+  function takeBatch(maxEventBytes: number): Parameters<typeof transport.add> | null {
     let count = 0;
     let bytes = 0;
-    while (events[count] && bytes + events[count]!.bytes <= maxEventBytes) {
+    while (
+      count < MAX_EVENTS_PER_BATCH &&
+      events[count] &&
+      bytes + events[count]!.bytes <= maxEventBytes
+    ) {
       bytes += events[count]!.bytes + 1;
       count += 1;
     }
@@ -97,14 +114,15 @@ export function startRecorder(options: ResolvedOptions): Recorder {
     requests = [];
     // The events are already JSON, so they are joined and not converted a second time.
     const list = taken.map((event) => event.json).join(',');
-    return encode(`${JSON.stringify(rest).slice(0, -1)},"events":[${list}]}`);
+    const raw = encode(`${JSON.stringify(rest).slice(0, -1)},"events":[${list}]}`);
+    return [raw, taken.some((event) => event.isSnapshot)];
   }
 
   function flush() {
     if (stopped) return;
     let batch = takeBatch(MAX_EVENT_BYTES);
     while (batch) {
-      transport.add(batch);
+      transport.add(...batch);
       batch = events.length > 0 ? takeBatch(MAX_EVENT_BYTES) : null;
     }
   }
@@ -114,7 +132,7 @@ export function startRecorder(options: ResolvedOptions): Recorder {
     const left = transport.sendWaitingBeforeClose();
     const extras = encode(JSON.stringify([errors, requests])).length + MAX_URL_LENGTH * 3;
     const batch = left > extras ? takeBatch(left - extras) : null;
-    if (batch) transport.addBeforeClose(batch);
+    if (batch) transport.addBeforeClose(...batch);
     // Too big to outlive the page. It still arrives if the page was only hidden.
     flush();
   }
@@ -153,7 +171,7 @@ export function startRecorder(options: ResolvedOptions): Recorder {
       stop();
       return;
     }
-    events.push({ json, bytes });
+    events.push({ json, bytes, isSnapshot });
     eventBytes += bytes;
     // Nothing can be replayed without the snapshot, so it never waits.
     if (isSnapshot || eventBytes >= SEND_AT_BYTES) flush();

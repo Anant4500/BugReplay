@@ -40,7 +40,13 @@ test('repeated addresses are saved once', () => {
 
 test('a change needs known fields, at least one of them, and not too many addresses', () => {
   const many = Array.from({ length: MAX_ORIGINS + 1 }, (_, i) => `https://s${i}.test`);
-  for (const body of [{}, { publicKey: 'pk_mine' }, { name: '  ' }, { allowedOrigins: many }]) {
+  for (const body of [
+    {},
+    { publicKey: 'pk_mine' },
+    { name: '  ' },
+    { name: 'a\0b' },
+    { allowedOrigins: many },
+  ]) {
     expect(updateProjectSchema.safeParse(body).success).toBe(false);
   }
 });

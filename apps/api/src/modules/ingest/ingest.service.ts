@@ -1,0 +1,56 @@
+import type { PrismaClient } from '@bugreplay/db';
+import { AppError } from '../../lib/app-error.ts';
+import type { IngestLimits } from './ingest-limits.ts';
+import type { IngestUsage } from './ingest-usage.ts';
+import { parseBatch, unzip } from './read-batch.ts';
+
+/** Checked before the query: PostgreSQL fails on some characters, such as a zero byte. */
+const PUBLIC_KEY = /^pk_[\w-]{1,100}$/;
+
+export type IngestService = ReturnType<typeof createIngestService>;
+
+export function createIngestService(
+  prisma: PrismaClient,
+  usage: IngestUsage,
+  limits: IngestLimits,
+) {
+  return {
+    /**
+     * Finds the project for a key and checks that the website may use it. There is no cache, so a
+     * replaced key or a removed website is refused from the next request on.
+     */
+    async authorize(key: unknown, origin: string | undefined): Promise<string> {
+      const project =
+        typeof key === 'string' && PUBLIC_KEY.test(key)
+          ? await prisma.project.findUnique({
+              where: { publicKey: key },
+              select: { id: true, allowedOrigins: true },
+            })
+          : null;
+      if (!project) throw new AppError('invalid_key', 'This project key does not exist');
+      if (!origin || !project.allowedOrigins.includes(origin)) {
+        throw new AppError('origin_not_allowed', 'This website is not allowed for the project');
+      }
+      return project.id;
+    },
+
+    async checkDailyLimit(projectId: string): Promise<void> {
+      if ((await usage.getToday(projectId)) >= limits.bytesPerProjectPerDay) {
+        // Not "rate_limited": the SDK would keep trying all day. This answer makes it stop.
+        throw new AppError('daily_limit', 'The project has reached its daily limit');
+      }
+    },
+
+    async receive(projectId: string, body: Buffer, isCompressed: boolean): Promise<void> {
+      // Counted before reading, so broken batches use up the limit too.
+      await usage.addToday(projectId, body.length);
+      const json = isCompressed ? await unzip(body) : body;
+      const thisMinute = await usage.addUnzipped(projectId, json.length);
+      if (thisMinute > limits.unzippedBytesPerProjectPerMinute) {
+        throw new AppError('rate_limited', 'The project is sending too much data. Try again later');
+      }
+      parseBatch(json);
+      // M5 saves the batch here. Until then an accepted batch is not kept.
+    },
+  };
+}

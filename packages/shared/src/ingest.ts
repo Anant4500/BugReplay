@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   MAX_ERRORS_PER_BATCH,
+  MAX_EVENTS_PER_BATCH,
   MAX_REQUESTS_PER_BATCH,
   MAX_STACK_LENGTH,
   MAX_TEXT_LENGTH,
@@ -37,7 +38,7 @@ export const ingestBatchSchema = z.object({
   sessionId: z.uuid(),
   seq: z.number().int().min(0).max(100_000),
   url: z.string().max(MAX_URL_LENGTH),
-  events: z.array(eventSchema),
+  events: z.array(eventSchema).max(MAX_EVENTS_PER_BATCH),
   errors: z.array(errorRecordSchema).max(MAX_ERRORS_PER_BATCH),
   network: z.array(requestRecordSchema).max(MAX_REQUESTS_PER_BATCH),
 });

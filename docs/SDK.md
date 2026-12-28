@@ -43,6 +43,9 @@ agrees. It never throws. If an option is wrong, it prints a warning and records 
 | 401, 403 or 404                | Stops recording                                       |
 | Other 4xx                      | Skips the batch and takes a new full copy of the page |
 
+After two refused batches without an accepted full copy, recording stops. Otherwise a page that is too
+large would be sent again and again.
+
 If 2 MB is waiting, new events are dropped. When the server is back, recording continues from a new full
 copy of the page. A full copy is also taken every 4 minutes.
 
@@ -59,6 +62,8 @@ npm run playground -w bugreplay-sdk
 
 This opens a test page and a small server that prints each batch and saves it in
 `packages/sdk/playground/recordings`.
+
+To send to the real API, see [INGEST.md](INGEST.md).
 
 ## Limits
 

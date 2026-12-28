@@ -65,6 +65,8 @@ test('the key is replaced only after confirming', async () => {
   await click('Replace key');
   await click('Replace it now');
   await screen.findByText('pk_second');
+  // The code to copy must never keep the old key.
+  expect(screen.getByLabelText('Code for your website').textContent).toContain("'pk_second'");
   expect(screen.queryByText('pk_first')).toBeNull();
 });
 
@@ -110,7 +112,7 @@ test('a member sees the project without any controls to change it', async () => 
   await screen.findByText('pk_first');
   screen.getByText('https://shop.test');
   const buttons = screen.getAllByRole('button').map((button) => button.textContent);
-  expect(buttons).toEqual(['Log out', 'Copy key', 'Leave project']);
+  expect(buttons).toEqual(['Log out', 'Copy key', 'Copy code', 'Leave project']);
   expect(screen.queryAllByRole('textbox')).toEqual([]);
 });
 

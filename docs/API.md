@@ -82,6 +82,10 @@ An allowed origin is a full `https` address without a path. Only localhost may u
 wildcards are refused. Limits: 20 projects per owner, 20 origins per project, and 30 attempts to add
 a member per hour.
 
+## Ingest
+
+`POST /ingest/v1/batch` receives recordings from the SDK. See [INGEST.md](INGEST.md).
+
 ## Health
 
 `GET /health` returns 200 when PostgreSQL, Redis and S3 respond, or 503 with the failing service

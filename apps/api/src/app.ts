@@ -9,6 +9,10 @@ import { authRouter } from './modules/auth/auth.route.ts';
 import { createAuthService } from './modules/auth/auth.service.ts';
 import { healthRouter } from './modules/health/health.route.ts';
 import type { HealthChecks } from './modules/health/health.service.ts';
+import { defaultIngestLimits, type IngestLimits } from './modules/ingest/ingest-limits.ts';
+import type { IngestUsage } from './modules/ingest/ingest-usage.ts';
+import { ingestRouter } from './modules/ingest/ingest.route.ts';
+import { createIngestService } from './modules/ingest/ingest.service.ts';
 import { createProjectAccess } from './modules/projects/project-access.ts';
 import { projectsRouter } from './modules/projects/projects.route.ts';
 import { createProjectsService } from './modules/projects/projects.service.ts';
@@ -19,13 +23,16 @@ export interface AppOptions {
   prisma: PrismaClient;
   healthChecks: HealthChecks;
   limiterStore: LimiterStore;
+  ingestUsage: IngestUsage;
+  ingestLimits?: IngestLimits;
   /** Tests use a low value to stay fast. */
   bcryptCost?: number;
 }
 
 /** Builds the app without opening a port or a connection, so tests can use it directly. */
 export function createApp(options: AppOptions): Express {
-  const { webOrigin, jwtSecret, prisma, healthChecks, limiterStore, bcryptCost = 12 } = options;
+  const { webOrigin, jwtSecret, prisma, healthChecks, limiterStore, ingestUsage } = options;
+  const { ingestLimits = defaultIngestLimits, bcryptCost = 12 } = options;
   const accessTokens = createAccessTokens(jwtSecret);
   const authService = createAuthService({ prisma, accessTokens, bcryptCost });
   const projectsService = createProjectsService(prisma, createProjectAccess(prisma));
@@ -33,7 +40,20 @@ export function createApp(options: AppOptions): Express {
   const app = express();
   app.use(helmet());
 
-  // Dashboard routes accept one exact origin. Ingest (M4) will get its own open rule.
+  // Recordings come from any website, so every page may read the answers, refusals included. If the
+  // browser hid a refusal, the SDK would think the connection failed and try again forever.
+  // No cookies are allowed here. The project's own list decides which websites are accepted.
+  app.use(
+    '/ingest',
+    cors({ origin: '*', methods: ['POST'], maxAge: 86_400 }),
+    ingestRouter({
+      service: createIngestService(prisma, ingestUsage, ingestLimits),
+      limits: ingestLimits,
+      limiterStore,
+    }),
+  );
+
+  // Dashboard routes accept one exact origin.
   const dashboardCors = cors({ origin: webOrigin, credentials: true });
   app.use('/health', dashboardCors, healthRouter(healthChecks));
   app.use(
