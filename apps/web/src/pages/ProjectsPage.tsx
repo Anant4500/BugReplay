@@ -49,7 +49,7 @@ export function ProjectsPage() {
           schema={createProjectSchema.shape.name}
           onSave={async (name) => {
             const { id } = await create(name);
-            await navigate(`/projects/${id}`);
+            await navigate(`/projects/${id}/settings`);
           }}
         />
       </section>

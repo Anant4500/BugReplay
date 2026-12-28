@@ -12,6 +12,7 @@ import { afterAll, expect, test } from 'vitest';
 import { createApp } from '../../app.ts';
 import { loadApiEnv } from '../../env.ts';
 import { createAccessTokens } from '../auth/access-token.ts';
+import type { ChunkStorage } from '../../lib/storage.ts';
 import type { IngestUsage } from '../ingest/ingest-usage.ts';
 
 const env = loadApiEnv();
@@ -29,6 +30,7 @@ const app = createApp({
   limiterStore: () => new MemoryStore(),
   // These tests never send recordings.
   ingestUsage: {} as IngestUsage,
+  storage: {} as ChunkStorage,
 });
 
 type Method = 'get' | 'post' | 'patch' | 'delete';

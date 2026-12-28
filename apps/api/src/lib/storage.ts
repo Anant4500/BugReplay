@@ -3,6 +3,7 @@ import {
   DeleteObjectCommand,
   GetObjectCommand,
   HeadBucketCommand,
+  HeadObjectCommand,
   PutBucketCorsCommand,
   PutObjectCommand,
   S3Client,
@@ -12,11 +13,19 @@ import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import type { ApiEnv } from '../env.ts';
 
 export type Storage = ReturnType<typeof createStorage>;
+/** The part that recordings need, so tests can replace it. */
+export type ChunkStorage = Pick<Storage, 'putOnce' | 'signedDownloadUrl'>;
+
+const hasStatus = (error: unknown, status: number) =>
+  error instanceof S3ServiceException && error.$metadata.httpStatusCode === status;
 
 export function createStorage(env: ApiEnv) {
   const Bucket = env.S3_BUCKET;
   const client = new S3Client({
     region: env.S3_REGION,
+    // The SDK in the browser waits 20 seconds for our answer, so S3 gets less than that.
+    maxAttempts: 2,
+    requestHandler: { connectionTimeout: 2000, requestTimeout: 6000 },
     // Local servers use http://host/bucket instead of AWS's http://bucket.host.
     ...(env.S3_ENDPOINT && { endpoint: env.S3_ENDPOINT, forcePathStyle: true }),
     // With no keys, the AWS SDK finds credentials itself, such as an attached role.
@@ -33,10 +42,27 @@ export function createStorage(env: ApiEnv) {
     async ping() {
       await client.send(new HeadBucketCommand({ Bucket }));
     },
-    async put(key: string, body: Uint8Array, contentType: string) {
-      await client.send(
-        new PutObjectCommand({ Bucket, Key: key, Body: body, ContentType: contentType }),
-      );
+    /**
+     * Stores a file only if the key is new, and returns the size of the stored file. S3 itself makes
+     * the decision, so of two uploads at the same moment only one is kept.
+     */
+    async putOnce(key: string, body: Uint8Array, contentType: string): Promise<number> {
+      try {
+        await client.send(
+          new PutObjectCommand({
+            Bucket,
+            Key: key,
+            Body: body,
+            ContentType: contentType,
+            IfNoneMatch: '*',
+          }),
+        );
+        return body.length;
+      } catch (error) {
+        if (!hasStatus(error, 412)) throw error;
+        const stored = await client.send(new HeadObjectCommand({ Bucket, Key: key }));
+        return stored.ContentLength ?? body.length;
+      }
     },
     async remove(key: string) {
       await client.send(new DeleteObjectCommand({ Bucket, Key: key }));
@@ -51,10 +77,11 @@ export function createStorage(env: ApiEnv) {
       try {
         await client.send(new HeadBucketCommand({ Bucket }));
       } catch (error) {
-        const missing =
-          error instanceof S3ServiceException && error.$metadata.httpStatusCode === 404;
-        if (!missing) throw error;
-        await client.send(new CreateBucketCommand({ Bucket }));
+        if (!hasStatus(error, 404)) throw error;
+        await client.send(new CreateBucketCommand({ Bucket })).catch((createError: unknown) => {
+          // 409: someone else created it a moment ago, for example another test file.
+          if (!hasStatus(createError, 409)) throw createError;
+        });
       }
       await client.send(
         new PutBucketCorsCommand({

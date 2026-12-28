@@ -15,6 +15,7 @@ export type AppErrorCode =
   | 'daily_limit'
   | 'too_large'
   | 'invalid_batch'
+  | 'session_taken'
   | 'rate_limited';
 
 /** An expected problem that the client may see. Services throw it without knowing about HTTP. */

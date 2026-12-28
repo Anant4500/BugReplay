@@ -8,6 +8,7 @@ import request from 'supertest';
 import { afterAll, afterEach, expect, test, vi } from 'vitest';
 import { createApp } from '../../app.ts';
 import { loadApiEnv } from '../../env.ts';
+import type { ChunkStorage } from '../../lib/storage.ts';
 import { redisLimiterStore } from '../../middleware/rate-limit.ts';
 import { defaultIngestLimits, type IngestLimits } from './ingest-limits.ts';
 import { createIngestUsage } from './ingest-usage.ts';
@@ -17,6 +18,15 @@ const prisma = createPrismaClient(env.DATABASE_URL);
 const redis = new Redis(env.REDIS_URL);
 const runId = randomUUID();
 const usage = createIngestUsage(redis, `test:${runId}`);
+/** Remembers files in memory. The real storage is tested with the sessions. */
+const files = new Map<string, Uint8Array>();
+const storage: ChunkStorage = {
+  putOnce: (key, body) => {
+    if (!files.has(key)) files.set(key, body);
+    return Promise.resolve(files.get(key)!.length);
+  },
+  signedDownloadUrl: (key) => Promise.resolve(`https://storage.test/${key}`),
+};
 const up = () => Promise.resolve();
 const website = 'https://shop.test';
 
@@ -26,6 +36,7 @@ function buildApp(limits: Partial<IngestLimits> = {}, connection = redis) {
     webOrigin: env.WEB_ORIGIN,
     jwtSecret: env.JWT_ACCESS_SECRET,
     prisma,
+    storage,
     bcryptCost: 4,
     healthChecks: { database: up, redis: up, storage: up },
     limiterStore: isRealRedis ? () => new MemoryStore() : redisLimiterStore(connection),
@@ -74,6 +85,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 afterAll(async () => {
+  await prisma.session.deleteMany({ where: { project: { name: runId } } });
   await prisma.project.deleteMany({ where: { name: runId } });
   const keys = await redis.keys(`test:${runId}:*`);
   if (keys.length > 0) await redis.del(keys);
@@ -176,14 +188,15 @@ test('the daily limit counts bytes, also of broken batches, for each project', a
 });
 
 test('small requests that unzip into a lot of work are limited for each project', async () => {
-  const body = gzipSync(JSON.stringify({ ...batch(), padding: 'x'.repeat(100_000) }));
-  expect(body.length).toBeLessThan(1000);
+  const small = () => gzipSync(JSON.stringify({ ...batch(), padding: 'x'.repeat(100_000) }));
+  expect(small().length).toBeLessThan(1000);
   const to = buildApp({ unzippedBytesPerProjectPerMinute: 350_000 });
   const [busy, quiet] = await Promise.all([newProject(), newProject()]);
   const statuses = [];
-  for (let i = 0; i < 4; i++) statuses.push((await send(busy.publicKey, { to, body })).status);
+  for (let i = 0; i < 4; i++)
+    statuses.push((await send(busy.publicKey, { to, body: small() })).status);
   expect(statuses).toEqual([202, 202, 202, 429]);
-  expect((await send(quiet.publicKey, { to, body })).status).toBe(202);
+  expect((await send(quiet.publicKey, { to, body: small() })).status).toBe(202);
 });
 
 test('T06: a gzip bomb and a huge body get a 413, and the server still works', async () => {

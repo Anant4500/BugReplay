@@ -24,6 +24,16 @@ export function createProjectAccess(prisma: PrismaClient) {
 
   return {
     requireMember,
+    /** For recordings that are opened by their own id. */
+    async requireSessionMember(userId: string, sessionId: string): Promise<void> {
+      const session = z.uuid().safeParse(sessionId).success
+        ? await prisma.session.findFirst({
+            where: { id: sessionId, project: { members: { some: { userId } } } },
+            select: { id: true },
+          })
+        : null;
+      if (!session) throw new AppError('not_found', 'Recording not found');
+    },
     async requireOwner(userId: string, projectId: string): Promise<void> {
       const role = await requireMember(userId, projectId);
       if (role !== 'owner') {

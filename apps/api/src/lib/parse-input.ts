@@ -1,9 +1,9 @@
 import type { z } from 'zod';
 import { AppError } from './app-error.ts';
 
-/** Validates a request body and reports the first problem of each field. */
-export function parseBody<T extends z.ZodType>(schema: T, body: unknown): z.output<T> {
-  const result = schema.safeParse(body);
+/** Validates a request body or its query parameters, and reports the first problem of each field. */
+export function parseInput<T extends z.ZodType>(schema: T, input: unknown): z.output<T> {
+  const result = schema.safeParse(input);
   if (result.success) return result.data;
 
   const fields: Record<string, string> = {};

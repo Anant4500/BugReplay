@@ -9,7 +9,7 @@ const key = `test/${randomUUID()}.txt`;
 
 beforeAll(async () => {
   await storage.prepareBucket(env.WEB_ORIGIN);
-  await storage.put(key, Buffer.from('hello replay'), 'text/plain');
+  await storage.putOnce(key, Buffer.from('hello replay'), 'text/plain');
 });
 afterAll(async () => {
   await storage.remove(key);
@@ -22,6 +22,20 @@ test('the dashboard can download a file through a signed URL', async () => {
   expect(response.status).toBe(200);
   expect(await response.text()).toBe('hello replay');
   expect(response.headers.get('access-control-allow-origin')).toBe(env.WEB_ORIGIN);
+});
+
+test('a file is never overwritten, even by uploads at the same moment', async () => {
+  const other = `${key}.race`;
+  const sizes = await Promise.all(
+    ['a', 'bb', 'ccc', 'dddd'].map((text) =>
+      storage.putOnce(other, Buffer.from(text), 'text/plain'),
+    ),
+  );
+  const stored = await (await fetch(await storage.signedDownloadUrl(other, 60))).text();
+  // Everyone learns the size of the file that was really kept.
+  expect(sizes).toEqual(Array(4).fill(stored.length));
+  expect(await storage.putOnce(key, Buffer.from('changed'), 'text/plain')).toBe(12);
+  await storage.remove(other);
 });
 
 test('the same file is refused without a signature', async () => {

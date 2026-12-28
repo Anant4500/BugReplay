@@ -16,10 +16,12 @@ it, so the checks run from the cheapest to the most expensive.
 | 9     | Not too many or too deep JSON parts  | 400 `invalid_batch`      | Skips the batch   |
 | 10    | Valid gzip, JSON and format          | 400 `invalid_batch`      | Skips the batch   |
 
-A good batch gets `202` with an empty body. If Redis or PostgreSQL is down, the answer is 500 and the
+A good batch gets `202` with an empty body. If Redis, PostgreSQL or S3 is down, the answer is 500 and the
 SDK tries again.
 
-**Accepted batches are not saved yet.** Storage is built in M5.
+An accepted batch is saved before the answer: first as a file in S3, then as rows in PostgreSQL. If the same
+batch arrives again, the answer is 202 and nothing changes. A session id that belongs to another project gets
+409 `session_taken`. See [DATABASE.md](DATABASE.md) for the tables and file names.
 
 ## Limits
 
@@ -32,6 +34,7 @@ SDK tries again.
 | JSON of one batch    | 300,000 objects and lists, 2,000 levels |
 | One batch            | 2 MB as it arrives, 5 MB unzipped       |
 | Parts of one batch   | 20,000 events, 20 errors, 200 requests  |
+| Batches per session  | 5,000                                   |
 
 They are in `ingest-limits.ts` in `apps/api` and `packages/shared`. They are first estimates, to be
 checked with the load test in M12.

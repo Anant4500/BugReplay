@@ -1,5 +1,6 @@
 import type { PrismaClient } from '@bugreplay/db';
 import { AppError } from '../../lib/app-error.ts';
+import type { SaveBatch } from '../sessions/save-batch.ts';
 import type { IngestLimits } from './ingest-limits.ts';
 import type { IngestUsage } from './ingest-usage.ts';
 import { parseBatch, unzip } from './read-batch.ts';
@@ -9,11 +10,21 @@ const PUBLIC_KEY = /^pk_[\w-]{1,100}$/;
 
 export type IngestService = ReturnType<typeof createIngestService>;
 
-export function createIngestService(
-  prisma: PrismaClient,
-  usage: IngestUsage,
-  limits: IngestLimits,
-) {
+interface IngestServiceOptions {
+  prisma: PrismaClient;
+  usage: IngestUsage;
+  limits: IngestLimits;
+  saveBatch: SaveBatch;
+}
+
+interface IncomingBody {
+  projectId: string;
+  body: Buffer;
+  isCompressed: boolean;
+  userAgent: string | undefined;
+}
+
+export function createIngestService({ prisma, usage, limits, saveBatch }: IngestServiceOptions) {
   return {
     /**
      * Finds the project for a key and checks that the website may use it. There is no cache, so a
@@ -41,7 +52,7 @@ export function createIngestService(
       }
     },
 
-    async receive(projectId: string, body: Buffer, isCompressed: boolean): Promise<void> {
+    async receive({ projectId, body, isCompressed, userAgent }: IncomingBody): Promise<void> {
       // Counted before reading, so broken batches use up the limit too.
       await usage.addToday(projectId, body.length);
       const json = isCompressed ? await unzip(body) : body;
@@ -49,8 +60,8 @@ export function createIngestService(
       if (thisMinute > limits.unzippedBytesPerProjectPerMinute) {
         throw new AppError('rate_limited', 'The project is sending too much data. Try again later');
       }
-      parseBatch(json);
-      // M5 saves the batch here. Until then an accepted batch is not kept.
+      const batch = parseBatch(json);
+      await saveBatch({ projectId, batch, body, isCompressed, userAgent });
     },
   };
 }

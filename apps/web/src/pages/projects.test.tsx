@@ -56,7 +56,7 @@ test('creating a project opens it', async () => {
 
 test('the key is replaced only after confirming', async () => {
   serveProject('owner');
-  await openPage(`/projects/${id}`);
+  await openPage(`/projects/${id}/settings`);
   await click('Replace key');
   screen.getByText(/stops working at once/);
   await click('Keep current key');
@@ -72,7 +72,7 @@ test('the key is replaced only after confirming', async () => {
 
 test('websites are checked, added in the saved form, and removed', async () => {
   serveProject('owner');
-  await openPage(`/projects/${id}`);
+  await openPage(`/projects/${id}/settings`);
   const section = within(await screen.findByRole('region', { name: 'Allowed websites' }));
   const input = section.getByLabelText('Website address');
 
@@ -99,7 +99,7 @@ test('adding an unknown email shows why and keeps the text', async () => {
     status: 404,
     body: { error: message, code: 'user_not_found', fields: { email: message } },
   });
-  await openPage(`/projects/${id}`);
+  await openPage(`/projects/${id}/settings`);
   await userEvent.type(await screen.findByLabelText('Email'), 'nobody@example.test');
   await click('Add member');
   await screen.findByText(message);
@@ -108,7 +108,7 @@ test('adding an unknown email shows why and keeps the text', async () => {
 
 test('a member sees the project without any controls to change it', async () => {
   serveProject('member');
-  await openPage(`/projects/${id}`);
+  await openPage(`/projects/${id}/settings`);
   await screen.findByText('pk_first');
   screen.getByText('https://shop.test');
   const buttons = screen.getAllByRole('button').map((button) => button.textContent);
@@ -120,7 +120,7 @@ test('leaving shows an error if it fails, and goes to the list if it works', asy
   serveProject('member');
   const leave = `DELETE ${path}/members/${user.id}`;
   routes[leave] = () => ({ status: 500, body: { error: 'Internal server error' } });
-  await openPage(`/projects/${id}`);
+  await openPage(`/projects/${id}/settings`);
   await click('Leave project');
   await click('Leave now');
   expect((await screen.findByRole('alert')).textContent).toBe('Internal server error');
@@ -131,7 +131,7 @@ test('leaving shows an error if it fails, and goes to the list if it works', asy
 });
 
 test('a missing or private project says so without repeating the request', async () => {
-  await openPage(`/projects/${id}`);
+  await openPage(`/projects/${id}/settings`);
   await screen.findByRole('heading', { name: 'Project not found' });
   expect(calls.filter((call) => call === `GET ${path}`)).toHaveLength(1);
 });

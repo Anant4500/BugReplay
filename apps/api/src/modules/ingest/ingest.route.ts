@@ -46,11 +46,12 @@ export function ingestRouter({ service, limits, limiterStore }: IngestRouterOpti
     express.raw({ type: () => true, limit: MAX_BODY_BYTES, inflate: false }),
     async (req, res) => {
       const body: unknown = req.body;
-      await service.receive(
-        projectIdOf(req),
-        Buffer.isBuffer(body) ? body : Buffer.alloc(0),
-        req.query[GZIP_PARAM] === '1',
-      );
+      await service.receive({
+        projectId: projectIdOf(req),
+        body: Buffer.isBuffer(body) ? body : Buffer.alloc(0),
+        isCompressed: req.query[GZIP_PARAM] === '1',
+        userAgent: req.get('user-agent'),
+      });
       res.status(202).end();
     },
   );

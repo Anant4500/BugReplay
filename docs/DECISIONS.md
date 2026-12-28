@@ -119,3 +119,23 @@ can hold two million brackets, which took about half a second. A quick scan refu
 same reason, unzipped data has its own limit for each project and minute.
 
 **Nothing is accepted without Redis.** There would be no limits, and the SDK keeps the data anyway.
+
+## M5: Storage
+
+**The file is stored before the row.** S3 and PostgreSQL cannot share a transaction. A file without a row
+is harmless, and the SDK's next attempt adds the row. A row without a file would break the replay.
+
+**The first copy of a batch wins, and S3 decides.** The upload uses `If-None-Match: *`. Nobody can replace a
+saved recording, and two copies at the same moment cannot mix.
+
+**A session belongs to the first project that uses its id.** This is checked before the upload and again
+inside the transaction.
+
+**The list uses the server's clock.** A visitor's clock can be wrong. The replay uses the recorded times.
+
+**Cursor pages, not page numbers.** New recordings arrive all the time and would shift the pages.
+
+**Only a short browser name is saved.** The full text helps to recognise a person.
+
+**Download links come in parts of 200 and last five minutes.** Links work without a login, so they must
+end soon, and a long recording must not run out of time.

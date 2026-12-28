@@ -30,9 +30,42 @@ model Project {
   allowedOrigins String[] @map("allowed_origins")
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  members Member[]
+  members  Member[]
+  sessions Session[]
 
   @@map("projects")
+}
+
+/// One recorded visit in one browser tab. The SDK creates the id. Both times use the server's clock,
+/// because a visitor's clock can be wrong.
+model Session {
+  id         String   @id @db.Uuid
+  projectId  String   @map("project_id") @db.Uuid
+  startedAt  DateTime @default(now()) @map("started_at") @db.Timestamptz(3)
+  lastSeenAt DateTime @default(now()) @map("last_seen_at") @db.Timestamptz(3)
+  startUrl   String   @map("start_url")
+  browser    String
+
+  // Restrict: the recordings in S3 must be deleted before their project (M10).
+  project Project @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  chunks  Chunk[]
+
+  // For the recordings list: newest first, with the id to break ties.
+  @@index([projectId, startedAt(sort: Desc), id(sort: Desc)])
+  @@map("sessions")
+}
+
+/// One saved batch. The events are in S3, never here.
+model Chunk {
+  sessionId String @map("session_id") @db.Uuid
+  seq       Int
+  s3Key     String @map("s3_key")
+  bytes     Int
+
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@id([sessionId, seq])
+  @@map("chunks")
 }
 
 enum MemberRole {

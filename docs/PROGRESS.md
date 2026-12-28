@@ -12,14 +12,16 @@
   a playground, and tests in a real browser
 - **M4 Ingest:** the public endpoint with limits, a daily quota, safe decompression and validation, plus
   the code snippet on the project page
+- **M5 Storage:** batches in S3, sessions and chunks in PostgreSQL, the recordings list with filters, and
+  signed download links
 
 ## Next
 
-- **M5 Storage:** save batches in S3 and index sessions in PostgreSQL
+- **M6 Replay:** the player, timeline, console and network panels
 
 ## Open points
 
-- Accepted batches are checked but not saved until M5.
+- Recordings are kept until the cleanup in M10. Files without a row also wait for it.
 - The SDK has no published build yet. That and npm belong to M12.
 - Projects cannot be deleted yet. That must also delete recordings from S3, so it belongs to M10.
 - Expired logins stay in `refresh_tokens` until the cleanup job in M10.

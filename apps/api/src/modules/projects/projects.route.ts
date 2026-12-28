@@ -1,6 +1,6 @@
 import { addMemberSchema, createProjectSchema, updateProjectSchema } from '@bugreplay/shared';
 import express, { Router } from 'express';
-import { parseBody } from '../../lib/parse-body.ts';
+import { parseInput } from '../../lib/parse-input.ts';
 import { createMemberLimiter, type LimiterStore } from '../../middleware/rate-limit.ts';
 import { currentUserId, requireAuth } from '../../middleware/require-auth.ts';
 import type { AccessTokens } from '../auth/access-token.ts';
@@ -28,7 +28,7 @@ export function projectsRouter(options: ProjectsRouterOptions): Router {
   });
 
   router.post('/', async (req, res) => {
-    const { name } = parseBody(createProjectSchema, req.body);
+    const { name } = parseInput(createProjectSchema, req.body);
     res.status(201).json(await service.createProject(currentUserId(req), name));
   });
 
@@ -37,7 +37,7 @@ export function projectsRouter(options: ProjectsRouterOptions): Router {
   });
 
   router.patch('/:id', async (req, res) => {
-    const changes = parseBody(updateProjectSchema, req.body);
+    const changes = parseInput(updateProjectSchema, req.body);
     res.json(await service.updateProject(currentUserId(req), req.params.id, changes));
   });
 
@@ -46,7 +46,7 @@ export function projectsRouter(options: ProjectsRouterOptions): Router {
   });
 
   router.post('/:id/members', createMemberLimiter(limiterStore), async (req, res) => {
-    const { email } = parseBody(addMemberSchema, req.body);
+    const { email } = parseInput(addMemberSchema, req.body);
     // The limiter hides the path's type, so read the id as text.
     const projectId = String(req.params.id);
     res.status(201).json(await service.addMember(currentUserId(req), projectId, email));

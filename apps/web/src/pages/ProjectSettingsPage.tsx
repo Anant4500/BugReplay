@@ -1,18 +1,21 @@
 import { createProjectSchema, emailSchema, originSchema, type Project } from '@bugreplay/shared';
-import { isAxiosError } from 'axios';
 import { useState, type ReactNode } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { useNavigate } from 'react-router';
 import { Button } from '../components/Button.tsx';
 import { CopyButton } from '../components/CopyButton.tsx';
 import { ConfirmButton } from '../components/ConfirmButton.tsx';
 import { OneFieldForm } from '../components/OneFieldForm.tsx';
 import { toErrorResponse } from '../lib/api.ts';
-import { useProject, useProjectActions } from '../lib/projects.ts';
+import { useProjectActions } from '../lib/projects.ts';
 import { apiUrl, useSession } from '../lib/session.ts';
+import { useCurrentProject } from './ProjectLayout.tsx';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section aria-label={title} className="mt-10 border-t border-slate-200 pt-6">
+    <section
+      aria-label={title}
+      className="mt-10 border-t border-slate-200 pt-6 first-of-type:mt-6 first-of-type:border-t-0 first-of-type:pt-0"
+    >
       <h2 className="text-lg font-semibold">{title}</h2>
       {children}
     </section>
@@ -214,37 +217,12 @@ function MembersSection({ project }: { project: Project }) {
   );
 }
 
-export function ProjectPage() {
-  const { id = '' } = useParams();
-  const { data: project, error } = useProject(id);
+export function ProjectSettingsPage() {
+  const project = useCurrentProject();
   const { update } = useProjectActions();
-
-  if (error) {
-    const missing = isAxiosError(error) && error.response?.status === 404;
-    return (
-      <>
-        <h1 className="text-2xl font-semibold">
-          {missing ? 'Project not found' : 'This project could not be loaded'}
-        </h1>
-        <p className="mt-2 text-slate-600">
-          {missing
-            ? 'It does not exist, or you do not have access to it.'
-            : toErrorResponse(error).error}
-        </p>
-        <Link to="/" className="mt-6 inline-block font-medium text-blue-700 underline">
-          All projects
-        </Link>
-      </>
-    );
-  }
-  if (!project) return <p role="status">Loading project…</p>;
 
   return (
     <>
-      <Link to="/" className="text-sm font-medium text-blue-700 underline">
-        All projects
-      </Link>
-      <h1 className="mt-3 text-2xl font-semibold wrap-anywhere">{project.name}</h1>
       <KeySection project={project} />
       <WebsitesSection project={project} />
       <InstallSection project={project} />

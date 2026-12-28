@@ -2,7 +2,7 @@ import { loginSchema, registerSchema } from '@bugreplay/shared';
 import cookieParser from 'cookie-parser';
 import express, { Router, type CookieOptions, type Request, type Response } from 'express';
 import { AppError } from '../../lib/app-error.ts';
-import { parseBody } from '../../lib/parse-body.ts';
+import { parseInput } from '../../lib/parse-input.ts';
 import { createAuthLimiters, type LimiterStore } from '../../middleware/rate-limit.ts';
 import { currentUserId, requireAuth } from '../../middleware/require-auth.ts';
 import { requireOrigin } from '../../middleware/require-origin.ts';
@@ -59,11 +59,11 @@ export function authRouter(options: AuthRouterOptions): Router {
   router.use(requireOrigin(webOrigin), express.json({ limit: '10kb' }), cookieParser());
 
   router.post('/register', limits.register, async (req, res) => {
-    sendLogin(res, 201, await service.register(parseBody(registerSchema, req.body)));
+    sendLogin(res, 201, await service.register(parseInput(registerSchema, req.body)));
   });
 
   router.post('/login', ...limits.login, async (req, res) => {
-    sendLogin(res, 200, await service.login(parseBody(loginSchema, req.body)));
+    sendLogin(res, 200, await service.login(parseInput(loginSchema, req.body)));
   });
 
   router.post('/refresh', limits.refresh, async (req, res) => {

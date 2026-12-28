@@ -41,7 +41,18 @@ The project key is public by design. Allowed origins, limits and quotas protect 
 | One project slows down the others    | Its own request and daily limits                                             |
 | Someone searches for valid keys      | Wrong keys count for the address limit. Keys have 144 random bits            |
 
+## Recordings
+
+| Threat                            | Protection                                                         |
+| --------------------------------- | ------------------------------------------------------------------ |
+| Opening a recording by its id     | The query only finds recordings in the user's own projects         |
+| Replacing a saved recording       | Files are written once, and S3 refuses a second write              |
+| Another project adds to a session | A session belongs to the first project that used its id            |
+| Files are found without the API   | The bucket is private. Links are signed and end after five minutes |
+
 ## Known limits
+
+- A download link that was already given out works until its five minutes end, also for a removed member.
 
 - With a project's key and a faked `Origin`, someone can send false recordings until the daily limit
   stops the project for that day. Replacing the key ends it.

@@ -17,6 +17,7 @@ const app = createApp({
   webOrigin: env.WEB_ORIGIN,
   jwtSecret: env.JWT_ACCESS_SECRET,
   prisma,
+  storage,
   limiterStore: redisLimiterStore(redis),
   ingestUsage: createIngestUsage(redis),
   healthChecks: {

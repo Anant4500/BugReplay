@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  MAX_CHUNKS_PER_SESSION,
   MAX_ERRORS_PER_BATCH,
   MAX_EVENTS_PER_BATCH,
   MAX_REQUESTS_PER_BATCH,
@@ -36,7 +37,11 @@ export const requestRecordSchema = z.object({
 /** One batch from the SDK. `seq` counts up from 0 within a session. */
 export const ingestBatchSchema = z.object({
   sessionId: z.uuid(),
-  seq: z.number().int().min(0).max(100_000),
+  seq: z
+    .number()
+    .int()
+    .min(0)
+    .max(MAX_CHUNKS_PER_SESSION - 1),
   url: z.string().max(MAX_URL_LENGTH),
   events: z.array(eventSchema).max(MAX_EVENTS_PER_BATCH),
   errors: z.array(errorRecordSchema).max(MAX_ERRORS_PER_BATCH),

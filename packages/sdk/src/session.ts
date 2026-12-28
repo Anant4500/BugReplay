@@ -1,7 +1,11 @@
+import { MAX_CHUNKS_PER_SESSION } from '@bugreplay/shared/ingest-limits';
+
 /** After this long without the visitor doing anything, recording pauses. */
 export const IDLE_MS = 30 * 60_000;
 /** Very long sessions are slow to replay, so a new one starts. */
 export const MAX_SESSION_MS = 60 * 60_000;
+/** Leaves a few numbers for the batches that are sent while the session ends. */
+const LAST_SEQ = MAX_CHUNKS_PER_SESSION - 50;
 
 interface SessionState {
   id: string;
@@ -16,7 +20,9 @@ interface SessionState {
 export type Session = ReturnType<typeof openSession>;
 
 const isOver = (state: SessionState, now: number) =>
-  now - state.activeAt >= IDLE_MS || now - state.startedAt >= MAX_SESSION_MS;
+  now - state.activeAt >= IDLE_MS ||
+  now - state.startedAt >= MAX_SESSION_MS ||
+  state.seq >= LAST_SEQ;
 
 function isSessionState(value: unknown): value is SessionState {
   if (typeof value !== 'object' || value === null) return false;
@@ -84,7 +90,7 @@ export function openSession(projectKey: string) {
     check(isVisitorAction: boolean): 'record' | 'ignore' | 'restart' {
       const now = Date.now();
       if (now - state.activeAt >= IDLE_MS) return isVisitorAction ? 'restart' : 'ignore';
-      if (now - state.startedAt >= MAX_SESSION_MS) return 'restart';
+      if (now - state.startedAt >= MAX_SESSION_MS || state.seq >= LAST_SEQ) return 'restart';
       if (isVisitorAction) state.activeAt = now;
       return 'record';
     },

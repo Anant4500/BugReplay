@@ -46,6 +46,38 @@ A partial unique index, `project_members_one_owner_idx`, allows one `owner` per 
 cannot describe it, so it is written by hand in the migration. A user who is in a project cannot be
 deleted, so no project can lose its owner by accident.
 
+## sessions
+
+One row is one visit in one browser tab.
+
+| Column         | Notes                                                                         |
+| -------------- | ----------------------------------------------------------------------------- |
+| `id`           | UUID, created by the SDK                                                      |
+| `project_id`   | The first project that used the id. A project with sessions cannot be deleted |
+| `started_at`   | Server time of the first batch                                                |
+| `last_seen_at` | Server time of the latest batch                                               |
+| `start_url`    | First page, cleaned by the SDK                                                |
+| `browser`      | Short name, such as "Chrome on Windows"                                       |
+
+The index on `project_id`, `started_at` and `id` matches the order of the recordings list.
+
+## chunks
+
+One row is one saved batch.
+
+| Column       | Notes                                            |
+| ------------ | ------------------------------------------------ |
+| `session_id` | First half of the primary key                    |
+| `seq`        | Second half. The batch's number, from 0 to 4,999 |
+| `s3_key`     | Name of the file in S3                           |
+| `bytes`      | Size of the file, compressed                     |
+
+## Files in S3
+
+`projects/<project id>/sessions/<session id>/<seq>.json.gz`
+
+Each file is one batch as gzip, in the format of [INGEST.md](INGEST.md). Files are never changed.
+
 ## About logins
 
 Logging out deletes the row in `refresh_tokens`. Rows that expire without a logout stay until the cleanup job is built in M10.

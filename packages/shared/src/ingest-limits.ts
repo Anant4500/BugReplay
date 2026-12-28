@@ -6,6 +6,9 @@ export const MAX_BATCH_BYTES = 5 * 1024 * 1024;
 /** The largest batch as it travels, normally compressed. */
 export const MAX_BODY_BYTES = 2 * 1024 * 1024;
 
+/** A normal hour has about 720. The SDK starts a new session before it reaches this. */
+export const MAX_CHUNKS_PER_SESSION = 5000;
+
 export const MAX_EVENTS_PER_BATCH = 20_000;
 export const MAX_ERRORS_PER_BATCH = 20;
 export const MAX_REQUESTS_PER_BATCH = 200;

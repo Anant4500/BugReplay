@@ -8,6 +8,7 @@ import { createApp } from '../../app.ts';
 import { loadApiEnv } from '../../env.ts';
 import { redisLimiterStore } from '../../middleware/rate-limit.ts';
 import { REFRESH_COOKIE } from './auth.route.ts';
+import type { ChunkStorage } from '../../lib/storage.ts';
 import type { IngestUsage } from '../ingest/ingest-usage.ts';
 
 const env = loadApiEnv();
@@ -28,6 +29,7 @@ function buildApp(client: PrismaClient = prisma) {
     limiterStore: redisLimiterStore(redis, `test:${runId}:${randomUUID()}`),
     // These tests never send recordings.
     ingestUsage: {} as IngestUsage,
+    storage: {} as ChunkStorage,
   });
 }
 

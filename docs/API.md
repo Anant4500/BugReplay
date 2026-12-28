@@ -82,6 +82,21 @@ An allowed origin is a full `https` address without a path. Only localhost may u
 wildcards are refused. Limits: 20 projects per owner, 20 origins per project, and 30 attempts to add
 a member per hour.
 
+## Recordings
+
+Only members can use these routes. Everyone else gets the same 404 as for something that does not exist.
+
+| Method and path                  | Success                                              |
+| -------------------------------- | ---------------------------------------------------- |
+| `GET /api/projects/:id/sessions` | 200 with up to 25 recordings, newest first           |
+| `GET /api/sessions/:id/chunks`   | 200 with up to 200 download links, in recorded order |
+
+The list accepts `from` (a date), `search` (part of the first page's address) and `cursor` (the
+`nextCursor` of the previous page). The chunks accept `after` (the previous `nextAfter`). Both next values
+are `null` at the end.
+
+Download links work for five minutes and need no login.
+
 ## Ingest
 
 `POST /ingest/v1/batch` receives recordings from the SDK. See [INGEST.md](INGEST.md).

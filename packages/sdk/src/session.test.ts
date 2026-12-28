@@ -53,6 +53,14 @@ test('a session ends after its maximum length, even for a busy visitor', () => {
   expect(session.check(true)).toBe('restart');
 });
 
+test('a very busy session ends before the server refuses its batch numbers', () => {
+  const session = openSession(KEY);
+  let seq = 0;
+  while (session.check(false) === 'record') seq = session.takeSeq();
+  expect(seq).toBeGreaterThan(4900);
+  expect(seq).toBeLessThan(4990);
+});
+
 test('a page opened long after the last one starts a new session', () => {
   const first = openSession(KEY);
   first.release();

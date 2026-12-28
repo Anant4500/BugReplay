@@ -2,6 +2,7 @@ import type { PrismaClient } from '@bugreplay/db';
 import cors from 'cors';
 import express, { type Express } from 'express';
 import helmet from 'helmet';
+import type { ChunkStorage } from './lib/storage.ts';
 import { handleError } from './middleware/error-handler.ts';
 import type { LimiterStore } from './middleware/rate-limit.ts';
 import { createAccessTokens } from './modules/auth/access-token.ts';
@@ -16,11 +17,15 @@ import { createIngestService } from './modules/ingest/ingest.service.ts';
 import { createProjectAccess } from './modules/projects/project-access.ts';
 import { projectsRouter } from './modules/projects/projects.route.ts';
 import { createProjectsService } from './modules/projects/projects.service.ts';
+import { createSaveBatch } from './modules/sessions/save-batch.ts';
+import { sessionsRouter } from './modules/sessions/sessions.route.ts';
+import { createSessionsService } from './modules/sessions/sessions.service.ts';
 
 export interface AppOptions {
   webOrigin: string;
   jwtSecret: string;
   prisma: PrismaClient;
+  storage: ChunkStorage;
   healthChecks: HealthChecks;
   limiterStore: LimiterStore;
   ingestUsage: IngestUsage;
@@ -31,11 +36,14 @@ export interface AppOptions {
 
 /** Builds the app without opening a port or a connection, so tests can use it directly. */
 export function createApp(options: AppOptions): Express {
-  const { webOrigin, jwtSecret, prisma, healthChecks, limiterStore, ingestUsage } = options;
+  const { webOrigin, jwtSecret, prisma, storage, healthChecks } = options;
+  const { limiterStore, ingestUsage } = options;
   const { ingestLimits = defaultIngestLimits, bcryptCost = 12 } = options;
   const accessTokens = createAccessTokens(jwtSecret);
   const authService = createAuthService({ prisma, accessTokens, bcryptCost });
-  const projectsService = createProjectsService(prisma, createProjectAccess(prisma));
+  const access = createProjectAccess(prisma);
+  const projectsService = createProjectsService(prisma, access);
+  const sessionsService = createSessionsService(prisma, storage, access);
 
   const app = express();
   app.use(helmet());
@@ -47,25 +55,26 @@ export function createApp(options: AppOptions): Express {
     '/ingest',
     cors({ origin: '*', methods: ['POST'], maxAge: 86_400 }),
     ingestRouter({
-      service: createIngestService(prisma, ingestUsage, ingestLimits),
+      service: createIngestService({
+        prisma,
+        usage: ingestUsage,
+        limits: ingestLimits,
+        saveBatch: createSaveBatch(prisma, storage),
+      }),
       limits: ingestLimits,
       limiterStore,
     }),
   );
 
   // Dashboard routes accept one exact origin.
-  const dashboardCors = cors({ origin: webOrigin, credentials: true });
-  app.use('/health', dashboardCors, healthRouter(healthChecks));
-  app.use(
-    '/api/auth',
-    dashboardCors,
-    authRouter({ webOrigin, service: authService, accessTokens, limiterStore }),
-  );
+  app.use(['/health', '/api'], cors({ origin: webOrigin, credentials: true }));
+  app.use('/health', healthRouter(healthChecks));
+  app.use('/api/auth', authRouter({ webOrigin, service: authService, accessTokens, limiterStore }));
   app.use(
     '/api/projects',
-    dashboardCors,
     projectsRouter({ service: projectsService, accessTokens, limiterStore }),
   );
+  app.use('/api', sessionsRouter(sessionsService, accessTokens));
 
   app.use((_req, res) => {
     res.status(404).json({ error: 'Not found' });

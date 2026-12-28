@@ -6,8 +6,10 @@ import { Button } from './components/Button.tsx';
 import { createQueryClient } from './lib/query-client.ts';
 import { restoreSession, useSession } from './lib/session.ts';
 import { AuthPage } from './pages/AuthPage.tsx';
-import { ProjectPage } from './pages/ProjectPage.tsx';
+import { ProjectLayout } from './pages/ProjectLayout.tsx';
+import { ProjectSettingsPage } from './pages/ProjectSettingsPage.tsx';
 import { ProjectsPage } from './pages/ProjectsPage.tsx';
+import { RecordingsPage } from './pages/RecordingsPage.tsx';
 import { StatusPage } from './pages/StatusPage.tsx';
 
 /** Shows its pages only to the right visitors. The API makes the real access decision. */
@@ -50,7 +52,10 @@ export function App() {
         <Route element={<SessionGate allow="signed-in" />}>
           <Route element={<AppShell />}>
             <Route index element={<ProjectsPage />} />
-            <Route path="projects/:id" element={<ProjectPage />} />
+            <Route path="projects/:id" element={<ProjectLayout />}>
+              <Route index element={<RecordingsPage />} />
+              <Route path="settings" element={<ProjectSettingsPage />} />
+            </Route>
           </Route>
         </Route>
         <Route element={<SessionGate allow="signed-out" />}>
