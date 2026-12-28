@@ -10,3 +10,5 @@ packages/db/src/generated/
 .claude/
 CLAUDE.md
 .DS_Store
+test-results/
+packages/sdk/playground/recordings/

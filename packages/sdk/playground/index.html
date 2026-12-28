@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="csrf-token" content="csrf-meta-secret" />
+    <title>SDK test page</title>
+    <style>
+      body {
+        font: 16px/1.5 system-ui;
+        max-width: 40rem;
+        margin: 2rem auto;
+        padding: 0 1rem;
+      }
+      label,
+      [contenteditable] {
+        display: block;
+        margin: 0.75rem 0;
+      }
+      [contenteditable] {
+        border: 1px solid #767676;
+        padding: 0.5rem;
+      }
+    </style>
+    <script type="module" src="./main.ts"></script>
+  </head>
+  <body>
+    <h1>Welcome to the test shop</h1>
+    <p>This page is recorded. Try the fields and buttons, and watch the test server's output.</p>
+
+    <form>
+      <input type="hidden" name="csrf" value="csrf-field-secret" />
+      <label>Email <input id="email" type="email" /></label>
+      <label>Password <input id="password" type="password" /></label>
+      <label>Card number <input id="card" inputmode="numeric" /></label>
+      <label>Coupon <input id="prefilled" value="prefilled-secret" /></label>
+      <label>Address <textarea id="address">textarea-secret</textarea></label>
+      <label>
+        Size
+        <select id="size">
+          <option>Small</option>
+          <option>Large</option>
+        </select>
+      </label>
+    </form>
+    <div id="note" contenteditable="true" role="textbox" aria-label="Note">note-secret</div>
+
+    <section data-private>
+      <p id="balance">private-area-secret</p>
+      <input id="private-input" aria-label="Private" />
+    </section>
+    <p class="customer">custom-area-secret</p>
+
+    <p>
+      <a id="reset" href="/reset?token=link-secret">Reset link</a>
+      <a id="next" href="./second.html">Next page</a>
+    </p>
+    <p>
+      <button id="add">Add to cart</button>
+      <button id="crash">Cause an error</button>
+      <button id="fail">Failed request</button>
+    </p>
+    <ul id="cart"></ul>
+  </body>
+</html>

@@ -1,0 +1,24 @@
+{
+  "name": "bugreplay-sdk",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "playground": "tsx playground/serve.ts",
+    "size": "tsx playground/measure-size.ts",
+    "test:e2e": "playwright test",
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@rrweb/record": "2.4.2",
+    "@rrweb/rrweb-plugin-console-record": "2.4.2"
+  },
+  "devDependencies": {
+    "@bugreplay/shared": "*",
+    "@playwright/test": "1.66.1",
+    "@rrweb/replay": "2.4.2",
+    "@rrweb/types": "2.4.2",
+    "vite": "8.4.6"
+  }
+}

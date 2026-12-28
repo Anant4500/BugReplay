@@ -72,3 +72,28 @@ no room for tricks such as `https://shop.test.evil.test`.
 by accident while changing a name.
 
 **No project deletion yet.** It must also remove recordings from S3, so it comes with M10.
+
+## M3: The recording SDK
+
+**A second cleaning pass after rrweb.** Tests showed that rrweb does not mask hidden fields and file
+names, and records full page addresses. `clean-event.ts` checks every event before it is stored.
+
+**Masked values have a fixed length.** One star per character would show how long a password is.
+
+**The key is in the address, and the body type is `text/plain`.** Custom headers cause a preflight
+request, which is unreliable while a page closes. The key is public, so the address may contain it.
+
+**Closing batches are not compressed.** Compression in the browser is asynchronous, and a closing page
+does not wait for it.
+
+**When too much is waiting, new events are dropped, not old ones.** The first batches hold the full
+copy of the page. A new full copy is taken when the server is back.
+
+**A duplicated tab is found with a flag in sessionStorage.** The flag is set while a page is open, and a
+copied tab copies it too. After a browser crash the flag also stays, so a new session starts.
+
+**Text patterns have limits.** Without them, one unusual console message took 18 seconds to clean and
+would have frozen the website.
+
+**Playwright is an addition to the handbook.** Closing pages, compression and duplicated tabs cannot be
+tested properly in a simulated browser.

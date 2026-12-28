@@ -1,0 +1,31 @@
+# Testing
+
+| Command                         | What it checks                         | Needs                                                |
+| ------------------------------- | -------------------------------------- | ---------------------------------------------------- |
+| `npm run test:unit`             | Single parts and the dashboard's pages | Nothing                                              |
+| `npm run test:integration`      | The API with PostgreSQL, Redis and S3  | `npm run services:up`                                |
+| `npm run test:e2e`              | The SDK in a real browser              | `npx playwright install chromium --only-shell`, once |
+| `npm run size -w bugreplay-sdk` | The SDK's size, with a limit of 32 KB  | Nothing                                              |
+
+## Handbook cases
+
+| ID  | Scenario                        | Status                                   |
+| --- | ------------------------------- | ---------------------------------------- |
+| T01 | Type a password and card number | Done, `sdk.e2e.ts`                       |
+| T02 | Element with `data-private`     | Done in the SDK, replay follows in M6    |
+| T10 | User B opens user A's data      | Done for projects, sessions follow in M5 |
+| T11 | Reused refresh token            | Done, `auth.integration.test.ts`         |
+| T13 | S3 or API is down               | Done for the website, S3 follows in M5   |
+
+The other cases belong to later modules.
+
+## A test must be able to fail
+
+Tests for security and privacy were also run with the protection switched off, to see them fail. This
+found one test that proved nothing (the project limit in M2).
+
+## Measured numbers
+
+| What     | Result                             | How                                            |
+| -------- | ---------------------------------- | ---------------------------------------------- |
+| SDK size | 28.1 KB compressed, 87.3 KB before | `npm run size -w bugreplay-sdk`, December 2026 |

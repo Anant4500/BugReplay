@@ -1,4 +1,6 @@
 export * from './auth.ts';
+export * from './ingest-limits.ts';
+export * from './ingest.ts';
 export * from './projects.ts';
 export { parseEnv } from './env.ts';
 export { describeError } from './errors.ts';

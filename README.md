@@ -5,7 +5,7 @@ See what the user did before the bug, and play it back like a video.
 A developer adds a small script to their website. When something breaks, they open a dashboard,
 replay the session and see the clicks, console errors and failed requests.
 
-**Status:** in development. Accounts and projects work; recording and replay are not built yet.
+**Status:** in development. Accounts, projects and the recording SDK work; receiving and replaying recordings are not built yet.
 See [progress](docs/PROGRESS.md).
 
 ## Run it locally
@@ -29,6 +29,8 @@ Press Ctrl+C to stop the apps. `npm run services:down` stops the services and ke
 npm run test:unit
 npm run services:up
 npm run test:integration
+npx playwright install chromium --only-shell
+npm run test:e2e
 ```
 
 ## Learn more
@@ -37,5 +39,8 @@ npm run test:integration
 - [Architecture](docs/ARCHITECTURE.md)
 - [API](docs/API.md)
 - [Database](docs/DATABASE.md)
+- [SDK](docs/SDK.md)
+- [Privacy](docs/PRIVACY.md)
 - [Security](docs/SECURITY.md)
+- [Testing](docs/TESTING.md)
 - [Decisions](docs/DECISIONS.md)

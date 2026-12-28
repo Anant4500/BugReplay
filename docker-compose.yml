@@ -38,10 +38,15 @@ services:
     ports: ['127.0.0.1:8333:8333']
     volumes: ['storage-data:/data']
     healthcheck:
-      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:8333/healthz']
-      interval: 2s
-      timeout: 3s
-      retries: 30
+      # The S3 port answers long before files can be stored. After a restart that takes up to about
+      # 30 seconds, so this also asks for a place to store one.
+      test:
+        - CMD-SHELL
+        - wget -q -O /dev/null http://127.0.0.1:8333/healthz && wget -q -O - http://127.0.0.1:9333/dir/assign | grep -q '"fid"'
+      start_period: 90s
+      start_interval: 2s
+      interval: 30s
+      timeout: 5s
 
 volumes:
   postgres-data:
