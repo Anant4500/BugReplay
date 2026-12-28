@@ -1,0 +1,135 @@
+import { randomUUID } from 'node:crypto';
+import type { Project } from '@bugreplay/shared';
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, expect, test } from 'vitest';
+import { calls, loggedIn, openPage, routes, setUpFakeApi, user } from '../test/open-app.tsx';
+
+setUpFakeApi();
+
+const id = randomUUID();
+const path = `/api/projects/${id}`;
+const teammate = { userId: randomUUID(), email: 'ben@example.test', role: 'member' as const };
+let project: Project;
+
+/** A small fake of the project API that remembers changes. */
+function serveProject(role: Project['role']) {
+  const me = { userId: user.id, email: user.email, role };
+  const other = { ...teammate, role: role === 'owner' ? ('member' as const) : ('owner' as const) };
+  project = {
+    id,
+    name: 'My shop',
+    role,
+    publicKey: 'pk_first',
+    allowedOrigins: ['https://shop.test'],
+    members: [me, other],
+  };
+  const reply = (status = 200) => ({ status, body: project });
+  routes[`GET ${path}`] = () => reply();
+  routes[`PATCH ${path}`] = ({ body }) => {
+    project = { ...project, ...(body as Partial<Project>) };
+    return reply();
+  };
+  routes[`POST ${path}/rotate-key`] = () => {
+    project = { ...project, publicKey: 'pk_second' };
+    return reply();
+  };
+}
+
+beforeEach(() => loggedIn());
+
+const click = async (name: string) => userEvent.click(await screen.findByRole('button', { name }));
+
+test('creating a project opens it', async () => {
+  serveProject('owner');
+  routes['POST /api/projects'] = ({ body }) => {
+    project = { ...project, ...(body as { name: string }) };
+    return { status: 201, body: project };
+  };
+  await openPage('/');
+  await screen.findByText(/You have no projects yet/);
+  await userEvent.type(screen.getByLabelText('Name'), '  New shop ');
+  await click('Create project');
+  await screen.findByRole('heading', { name: 'New shop', level: 1 });
+  screen.getByText('pk_first');
+});
+
+test('the key is replaced only after confirming', async () => {
+  serveProject('owner');
+  await openPage(`/projects/${id}`);
+  await click('Replace key');
+  screen.getByText(/stops working at once/);
+  await click('Keep current key');
+  expect(calls).not.toContain(`POST ${path}/rotate-key`);
+
+  await click('Replace key');
+  await click('Replace it now');
+  await screen.findByText('pk_second');
+  expect(screen.queryByText('pk_first')).toBeNull();
+});
+
+test('websites are checked, added in the saved form, and removed', async () => {
+  serveProject('owner');
+  await openPage(`/projects/${id}`);
+  const section = within(await screen.findByRole('region', { name: 'Allowed websites' }));
+  const input = section.getByLabelText('Website address');
+
+  await userEvent.type(input, 'https://new.test/cart');
+  await click('Add website');
+  await section.findByText(/without a path/);
+  expect(calls).not.toContain(`PATCH ${path}`);
+
+  await userEvent.clear(input);
+  await userEvent.type(input, 'https://New.test/');
+  await click('Add website');
+  await section.findByText('https://new.test');
+  expect(project.allowedOrigins).toEqual(['https://shop.test', 'https://new.test']);
+
+  await click('Remove https://shop.test');
+  await section.findByText('https://new.test');
+  expect(project.allowedOrigins).toEqual(['https://new.test']);
+});
+
+test('adding an unknown email shows why and keeps the text', async () => {
+  serveProject('owner');
+  const message = 'No account uses this email. Ask them to register first';
+  routes[`POST ${path}/members`] = () => ({
+    status: 404,
+    body: { error: message, code: 'user_not_found', fields: { email: message } },
+  });
+  await openPage(`/projects/${id}`);
+  await userEvent.type(await screen.findByLabelText('Email'), 'nobody@example.test');
+  await click('Add member');
+  await screen.findByText(message);
+  expect(screen.getByLabelText<HTMLInputElement>('Email').value).toBe('nobody@example.test');
+});
+
+test('a member sees the project without any controls to change it', async () => {
+  serveProject('member');
+  await openPage(`/projects/${id}`);
+  await screen.findByText('pk_first');
+  screen.getByText('https://shop.test');
+  const buttons = screen.getAllByRole('button').map((button) => button.textContent);
+  expect(buttons).toEqual(['Log out', 'Copy key', 'Leave project']);
+  expect(screen.queryAllByRole('textbox')).toEqual([]);
+});
+
+test('leaving shows an error if it fails, and goes to the list if it works', async () => {
+  serveProject('member');
+  const leave = `DELETE ${path}/members/${user.id}`;
+  routes[leave] = () => ({ status: 500, body: { error: 'Internal server error' } });
+  await openPage(`/projects/${id}`);
+  await click('Leave project');
+  await click('Leave now');
+  expect((await screen.findByRole('alert')).textContent).toBe('Internal server error');
+
+  routes[leave] = () => ({ status: 204 });
+  await click('Leave now');
+  await screen.findByRole('heading', { name: 'Projects' });
+});
+
+test('a missing or private project says so without repeating the request', async () => {
+  await openPage(`/projects/${id}`);
+  await screen.findByRole('heading', { name: 'Project not found' });
+  expect(calls.filter((call) => call === `GET ${path}`)).toHaveLength(1);
+});

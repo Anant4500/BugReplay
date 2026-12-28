@@ -47,3 +47,28 @@ being cut silently.
 with Prisma's `minimal` error format. The log keeps the error type, code and location.
 
 **`GET /api/auth/me` is an addition to the handbook.** It proves the login check before M2 needs it.
+
+## M2: Projects
+
+**One function decides who may use a project.** `project-access.ts` is used by every project route, and
+later by sessions and errors. A check copied into each route would be forgotten somewhere.
+
+**404 for strangers, 403 for members.** A 403 would tell a stranger that the project exists. A member
+already knows, so an honest "only the owner can do this" is more useful.
+
+**Membership is not stored in the access token.** The token lives for 15 minutes, so a removed member
+would keep access until it ended. One indexed query per request is a small price.
+
+**The owner is a role in `project_members`, not also a column in `projects`.** This differs from the
+handbook. Two places could disagree. A partial unique index keeps it to one owner per project.
+
+**The project limit locks the user's row.** Without the lock, several requests at once could all count
+19 projects and all create one.
+
+**Origins are saved exactly as browsers send them.** Ingest can then compare plain text, which leaves
+no room for tricks such as `https://shop.test.evil.test`.
+
+**Replacing a key has its own route.** The handbook puts it in `PATCH`. A separate route cannot happen
+by accident while changing a name.
+
+**No project deletion yet.** It must also remove recordings from S3, so it comes with M10.

@@ -16,8 +16,24 @@
 
 If Redis is down, login attempts are refused. Allowing them would remove the limit on guessing.
 
+## Projects
+
+| Threat                                              | Protection                                                                |
+| --------------------------------------------------- | ------------------------------------------------------------------------- |
+| Opening someone else's project by its id            | One membership check that every project route uses                        |
+| Testing which project ids exist                     | A stranger gets the same 404 for a private and a missing project          |
+| A member changing settings                          | Owner check in the service, not only hidden buttons                       |
+| A removed member keeps access                       | Membership is read from the database on every request, not from the token |
+| Setting fields that are not allowed                 | Unknown fields, such as `publicKey` or `role`, are refused                |
+| Seeing the previous user's data in a shared browser | Each user gets a separate data cache in the dashboard                     |
+
+The project key is public by design. Allowed origins, limits and quotas protect ingest from M4 on.
+
 ## Known limits
 
+- Adding a member shows whether an email has an account. It is limited to 30 attempts per hour.
+- A person is added to a project without being asked, but can leave it.
+- If the owner edits a project in two tabs at once, the last change wins.
 - After logout, a copied access token works until its 15 minutes end.
 - Registration says when an email is taken, so it can reveal who has an account. Hiding this needs
   email verification, which is out of scope.

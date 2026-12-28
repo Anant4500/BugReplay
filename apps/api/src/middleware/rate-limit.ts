@@ -4,6 +4,7 @@ import type { Request } from 'express';
 import { RedisStore, type RedisReply } from 'rate-limit-redis';
 import type { Redis } from 'ioredis';
 import { AppError } from '../lib/app-error.ts';
+import { currentUserId } from './require-auth.ts';
 
 /** Gives each limiter its own counters. */
 export type LimiterStore = (name: string) => Store;
@@ -29,33 +30,47 @@ function ipAndEmailKey(req: Request): string {
   return `${ipKey(req)}:${createHash('sha256').update(normalised).digest('hex')}`;
 }
 
-export function createAuthLimiters(store: LimiterStore) {
-  const limiter = (name: string, options: Partial<Options>) =>
-    rateLimit({
-      keyGenerator: ipKey,
-      standardHeaders: 'draft-8',
-      legacyHeaders: false,
-      ...options,
-      store: store(name),
-      handler: (_req, _res, next) => {
-        next(new AppError('rate_limited', 'Too many attempts. Please wait and try again.'));
-      },
-    });
+function createLimiter(store: LimiterStore, name: string, options: Partial<Options>) {
+  return rateLimit({
+    keyGenerator: ipKey,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    ...options,
+    store: store(name),
+    handler: (_req, _res, next) => {
+      next(new AppError('rate_limited', 'Too many attempts. Please wait and try again.'));
+    },
+  });
+}
 
+export function createAuthLimiters(store: LimiterStore) {
   return {
     // Only failures count, so normal use never locks anyone out. The first limit slows guessing
     // one account's password. The second slows trying one password on many accounts.
     login: [
-      limiter('login-ip', { windowMs: 15 * MINUTE, limit: 50, skipSuccessfulRequests: true }),
-      limiter('login-account', {
+      createLimiter(store, 'login-ip', {
+        windowMs: 15 * MINUTE,
+        limit: 50,
+        skipSuccessfulRequests: true,
+      }),
+      createLimiter(store, 'login-account', {
         windowMs: 15 * MINUTE,
         limit: 10,
         skipSuccessfulRequests: true,
         keyGenerator: ipAndEmailKey,
       }),
     ],
-    register: limiter('register', { windowMs: 60 * MINUTE, limit: 20 }),
+    register: createLimiter(store, 'register', { windowMs: 60 * MINUTE, limit: 20 }),
     // Every page load refreshes once, and an office can share one address.
-    refresh: limiter('refresh', { windowMs: 15 * MINUTE, limit: 300 }),
+    refresh: createLimiter(store, 'refresh', { windowMs: 15 * MINUTE, limit: 300 }),
   };
+}
+
+/** Adding members tells the owner whether an email has an account, so it must not be endless. */
+export function createMemberLimiter(store: LimiterStore) {
+  return createLimiter(store, 'add-member', {
+    windowMs: 60 * MINUTE,
+    limit: 30,
+    keyGenerator: currentUserId,
+  });
 }

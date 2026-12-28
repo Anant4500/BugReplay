@@ -7,14 +7,11 @@ import { afterAll, afterEach, expect, test, vi } from 'vitest';
 import { createApp } from '../../app.ts';
 import { loadApiEnv } from '../../env.ts';
 import { redisLimiterStore } from '../../middleware/rate-limit.ts';
-import { createAccessTokens } from './access-token.ts';
 import { REFRESH_COOKIE } from './auth.route.ts';
-import { createAuthService } from './auth.service.ts';
 
 const env = loadApiEnv();
 const prisma = createPrismaClient(env.DATABASE_URL);
 const redis = new Redis(env.REDIS_URL);
-const accessTokens = createAccessTokens(env.JWT_ACCESS_SECRET);
 const runId = randomUUID();
 const password = 'correct horse battery';
 
@@ -24,8 +21,9 @@ function buildApp(client: PrismaClient = prisma) {
   return createApp({
     webOrigin: env.WEB_ORIGIN,
     healthChecks: { database: up, redis: up, storage: up },
-    authService: createAuthService({ prisma: client, accessTokens, bcryptCost: 4 }),
-    accessTokens,
+    jwtSecret: env.JWT_ACCESS_SECRET,
+    prisma: client,
+    bcryptCost: 4,
     limiterStore: redisLimiterStore(redis, `test:${runId}:${randomUUID()}`),
   });
 }

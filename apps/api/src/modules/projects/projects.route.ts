@@ -1,0 +1,61 @@
+import { addMemberSchema, createProjectSchema, updateProjectSchema } from '@bugreplay/shared';
+import express, { Router } from 'express';
+import { parseBody } from '../../lib/parse-body.ts';
+import { createMemberLimiter, type LimiterStore } from '../../middleware/rate-limit.ts';
+import { currentUserId, requireAuth } from '../../middleware/require-auth.ts';
+import type { AccessTokens } from '../auth/access-token.ts';
+import type { ProjectsService } from './projects.service.ts';
+
+interface ProjectsRouterOptions {
+  service: ProjectsService;
+  accessTokens: AccessTokens;
+  limiterStore: LimiterStore;
+}
+
+export function projectsRouter(options: ProjectsRouterOptions): Router {
+  const { service, accessTokens, limiterStore } = options;
+  const router = Router();
+
+  router.use((_req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    next();
+  });
+  // These routes use the access token and never a cookie, so they need no Origin check.
+  router.use(requireAuth(accessTokens), express.json({ limit: '20kb' }));
+
+  router.get('/', async (req, res) => {
+    res.json({ projects: await service.listProjects(currentUserId(req)) });
+  });
+
+  router.post('/', async (req, res) => {
+    const { name } = parseBody(createProjectSchema, req.body);
+    res.status(201).json(await service.createProject(currentUserId(req), name));
+  });
+
+  router.get('/:id', async (req, res) => {
+    res.json(await service.getProject(currentUserId(req), req.params.id));
+  });
+
+  router.patch('/:id', async (req, res) => {
+    const changes = parseBody(updateProjectSchema, req.body);
+    res.json(await service.updateProject(currentUserId(req), req.params.id, changes));
+  });
+
+  router.post('/:id/rotate-key', async (req, res) => {
+    res.json(await service.rotateKey(currentUserId(req), req.params.id));
+  });
+
+  router.post('/:id/members', createMemberLimiter(limiterStore), async (req, res) => {
+    const { email } = parseBody(addMemberSchema, req.body);
+    // The limiter hides the path's type, so read the id as text.
+    const projectId = String(req.params.id);
+    res.status(201).json(await service.addMember(currentUserId(req), projectId, email));
+  });
+
+  router.delete('/:id/members/:userId', async (req, res) => {
+    await service.removeMember(currentUserId(req), req.params.id, req.params.userId);
+    res.status(204).end();
+  });
+
+  return router;
+}

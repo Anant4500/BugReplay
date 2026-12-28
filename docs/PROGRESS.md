@@ -5,13 +5,18 @@
 - **M0 Setup:** workspaces, Docker services, first migration, `/health`, a test job in the worker,
   a status page, tests and a CI workflow that passes on GitHub
 - **M1 Auth:** register, login, refresh with token rotation, logout, rate limits, login and
-  register pages, and a home page. The status page moved to `/status`
+  register pages. The status page moved to `/status`
+- **M2 Projects:** projects, one owner and members, project keys that can be replaced, allowed
+  origins, and the project pages
 
 ## Next
 
-- **M2 Projects:** projects, members, project keys and allowed origins
+- **M3 SDK:** record, mask, batch and send. The masking function is written by hand, as the handbook
+  advises
 
 ## Open points
 
+- `allowed_origins` is saved but not enforced until ingest is built in M4.
+- Projects cannot be deleted yet. That must also delete recordings from S3, so it belongs to M10.
 - Expired logins stay in `refresh_tokens` until the cleanup job in M10.
 - Set Express's `trust proxy` in M12, or rate limits will treat all users as one.

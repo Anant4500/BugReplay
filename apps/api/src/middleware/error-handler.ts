@@ -8,7 +8,13 @@ const statusByCode: Record<AppErrorCode, number> = {
   invalid_credentials: 401,
   not_authenticated: 401,
   wrong_origin: 403,
+  owner_only: 403,
+  not_found: 404,
+  user_not_found: 404,
   email_taken: 409,
+  project_limit: 409,
+  already_member: 409,
+  cannot_remove_owner: 409,
   rate_limited: 429,
 };
 

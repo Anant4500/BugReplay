@@ -1,7 +1,13 @@
+import { QueryClientProvider } from '@tanstack/react-query';
+import { useState, type ReactNode } from 'react';
 import { Navigate, Outlet, Route, Routes } from 'react-router';
+import { AppShell } from './components/AppShell.tsx';
+import { Button } from './components/Button.tsx';
+import { createQueryClient } from './lib/query-client.ts';
 import { restoreSession, useSession } from './lib/session.ts';
 import { AuthPage } from './pages/AuthPage.tsx';
-import { HomePage } from './pages/HomePage.tsx';
+import { ProjectPage } from './pages/ProjectPage.tsx';
+import { ProjectsPage } from './pages/ProjectsPage.tsx';
 import { StatusPage } from './pages/StatusPage.tsx';
 
 /** Shows its pages only to the right visitors. The API makes the real access decision. */
@@ -18,32 +24,43 @@ function SessionGate({ allow }: { allow: 'signed-in' | 'signed-out' }) {
       ) : (
         <>
           <p role="alert">BugReplay cannot be reached right now.</p>
-          <button
-            type="button"
-            onClick={restoreSession}
-            className="mt-4 rounded-md border border-slate-400 px-3 py-1.5 font-medium hover:bg-slate-100"
-          >
+          <Button onClick={restoreSession} className="mt-4">
             Try again
-          </button>
+          </Button>
         </>
       )}
     </main>
   );
 }
 
+function DataCache({ children }: { children: ReactNode }) {
+  const [client] = useState(createQueryClient);
+  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+}
+
 export function App() {
+  const session = useSession();
+  // The key gives every user a new, empty cache. Without it, the next person to log in here could
+  // see the previous user's data, for example after a logout in another tab.
+  const cacheOwner = session.status === 'signed-in' ? session.user.id : 'nobody';
+
   return (
-    <Routes>
-      <Route element={<SessionGate allow="signed-in" />}>
-        <Route index element={<HomePage />} />
-      </Route>
-      <Route element={<SessionGate allow="signed-out" />}>
-        {/* The keys give each form its own state when switching between them. */}
-        <Route path="login" element={<AuthPage key="login" mode="login" />} />
-        <Route path="register" element={<AuthPage key="register" mode="register" />} />
-      </Route>
-      <Route path="status" element={<StatusPage />} />
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+    <DataCache key={cacheOwner}>
+      <Routes>
+        <Route element={<SessionGate allow="signed-in" />}>
+          <Route element={<AppShell />}>
+            <Route index element={<ProjectsPage />} />
+            <Route path="projects/:id" element={<ProjectPage />} />
+          </Route>
+        </Route>
+        <Route element={<SessionGate allow="signed-out" />}>
+          {/* The keys give each form its own state when switching between them. */}
+          <Route path="login" element={<AuthPage key="login" mode="login" />} />
+          <Route path="register" element={<AuthPage key="register" mode="register" />} />
+        </Route>
+        <Route path="status" element={<StatusPage />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </DataCache>
   );
 }

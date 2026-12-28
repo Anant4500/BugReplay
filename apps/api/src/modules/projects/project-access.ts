@@ -1,0 +1,34 @@
+import type { PrismaClient } from '@bugreplay/db';
+import type { Role } from '@bugreplay/shared';
+import { z } from 'zod';
+import { AppError } from '../../lib/app-error.ts';
+
+export type ProjectAccess = ReturnType<typeof createProjectAccess>;
+
+/**
+ * The one place that decides who may use a project. Every query for a project's data must go
+ * through it first. It reads the database each time, so a removed member loses access at once.
+ */
+export function createProjectAccess(prisma: PrismaClient) {
+  async function requireMember(userId: string, projectId: string): Promise<Role> {
+    const member = z.uuid().safeParse(projectId).success
+      ? await prisma.member.findUnique({
+          where: { projectId_userId: { projectId, userId } },
+          select: { role: true },
+        })
+      : null;
+    // The same answer whether the project is missing or private, so ids cannot be tested.
+    if (!member) throw new AppError('not_found', 'Project not found');
+    return member.role;
+  }
+
+  return {
+    requireMember,
+    async requireOwner(userId: string, projectId: string): Promise<void> {
+      const role = await requireMember(userId, projectId);
+      if (role !== 'owner') {
+        throw new AppError('owner_only', 'Only the project owner can do this');
+      }
+    },
+  };
+}

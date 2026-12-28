@@ -17,7 +17,13 @@ The base URL is `http://localhost:4000` in development. Bodies are JSON.
 | 401    | `not_authenticated`   | Not logged in, or the login has ended           |
 | 403    | `wrong_origin`        | The request did not come from the dashboard     |
 | 409    | `email_taken`         | An account with this email exists               |
-| 413    | `invalid_input`       | The body is larger than 10 KB                   |
+| 403    | `owner_only`          | Members can view a project but not change it    |
+| 404    | `not_found`           | No such project or member, or no access to it   |
+| 404    | `user_not_found`      | No account uses this email                      |
+| 409    | `already_member`      | This person is already in the project           |
+| 409    | `cannot_remove_owner` | The owner cannot leave or be removed            |
+| 409    | `project_limit`       | The user already owns 20 projects               |
+| 413    | `invalid_input`       | The body is too large                           |
 | 429    | `rate_limited`        | Too many attempts. See the `Retry-After` header |
 | 500    | none                  | Unexpected problem. Details are only in the log |
 
@@ -37,6 +43,44 @@ Login data is `{ "accessToken": "…", "user": { "id": "…", "email": "…" } }
 refresh cookie. Send the access token as `Authorization: Bearer <token>`.
 
 A password needs at least 10 characters and at most 72 bytes.
+
+## Projects
+
+Every route needs an access token. Someone who is not a member gets the same 404 as for a project that
+does not exist.
+
+| Method and path                            | Who                          | Success                   |
+| ------------------------------------------ | ---------------------------- | ------------------------- |
+| `GET /api/projects`                        | Any user                     | 200, `{ "projects": [] }` |
+| `POST /api/projects`                       | Any user                     | 201 with the project      |
+| `GET /api/projects/:id`                    | Members                      | 200 with the project      |
+| `PATCH /api/projects/:id`                  | Owner                        | 200 with the project      |
+| `POST /api/projects/:id/rotate-key`        | Owner                        | 200 with the project      |
+| `POST /api/projects/:id/members`           | Owner                        | 201 with the project      |
+| `DELETE /api/projects/:id/members/:userId` | Owner, or members themselves | 204                       |
+
+- Create takes `{ "name": "My shop" }`.
+- Change takes `name`, `allowedOrigins`, or both. `allowedOrigins` replaces the whole list.
+- Add a member takes `{ "email": "…" }`. The person must already have an account.
+
+A project looks like this:
+
+```json
+{
+  "id": "…",
+  "name": "My shop",
+  "role": "owner",
+  "publicKey": "pk_…",
+  "allowedOrigins": ["https://shop.example.com"],
+  "members": [{ "userId": "…", "email": "ana@example.com", "role": "owner" }]
+}
+```
+
+`role` is the role of the user who asked.
+
+An allowed origin is a full `https` address without a path. Only localhost may use `http`, and
+wildcards are refused. Limits: 20 projects per owner, 20 origins per project, and 30 attempts to add
+a member per hour.
 
 ## Health
 

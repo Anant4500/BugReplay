@@ -6,6 +6,7 @@ import {
 } from '@bugreplay/shared';
 import { useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
+import { Field } from '../components/Field.tsx';
 import { authApi, toErrorResponse } from '../lib/api.ts';
 import { signedIn } from '../lib/session.ts';
 
@@ -28,43 +29,6 @@ const content = {
   },
 } as const;
 
-interface FieldProps {
-  name: 'email' | 'password';
-  label: string;
-  type: string;
-  autoComplete: string;
-  error: string | undefined;
-  hint?: string | undefined;
-}
-
-function Field({ name, label, type, autoComplete, error, hint }: FieldProps) {
-  const note = error ?? hint;
-  return (
-    <div>
-      <label htmlFor={name} className="block text-sm font-medium">
-        {label}
-      </label>
-      <input
-        id={name}
-        name={name}
-        type={type}
-        autoComplete={autoComplete}
-        aria-invalid={Boolean(error)}
-        aria-describedby={note ? `${name}-note` : undefined}
-        className="mt-1 block w-full rounded-md border border-slate-400 bg-white px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-700 aria-invalid:border-red-700"
-      />
-      {note && (
-        <p
-          id={`${name}-note`}
-          className={`mt-1 text-sm ${error ? 'text-red-700' : 'text-slate-600'}`}
-        >
-          {note}
-        </p>
-      )}
-    </div>
-  );
-}
-
 export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const text = content[mode];
   const form = useRef<HTMLFormElement>(null);
@@ -75,7 +39,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   function showFieldErrors(errors: Record<string, string>) {
     setFields(errors);
     const first = ['email', 'password'].find((name) => errors[name]);
-    if (first) form.current?.querySelector<HTMLInputElement>(`#${first}`)?.focus();
+    if (first) form.current?.querySelector<HTMLInputElement>(`[name=${first}]`)?.focus();
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {

@@ -17,8 +17,45 @@ model User {
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
   refreshTokens RefreshToken[]
+  memberships   Member[]
 
   @@map("users")
+}
+
+model Project {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  name           String
+  /// Identifies the project in recordings. It is visible in the website's code, so not a secret.
+  publicKey      String   @unique @map("public_key")
+  allowedOrigins String[] @map("allowed_origins")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  members Member[]
+
+  @@map("projects")
+}
+
+enum MemberRole {
+  owner
+  member
+
+  @@map("member_role")
+}
+
+/// Who may open a project. The migration adds a partial unique index: one owner per project.
+model Member {
+  projectId String     @map("project_id") @db.Uuid
+  userId    String     @map("user_id") @db.Uuid
+  role      MemberRole
+  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  // Restrict: deleting an owner's account must not leave a project that nobody controls.
+  user    User    @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@id([projectId, userId])
+  @@index([userId])
+  @@map("project_members")
 }
 
 /// One row per login. Rotation replaces the hash, so only the newest token ever matches.

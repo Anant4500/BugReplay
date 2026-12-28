@@ -3,14 +3,15 @@ import type { PrismaClient } from '@bugreplay/db';
 import type { AuthResponse, Credentials, User } from '@bugreplay/shared';
 import bcrypt from 'bcrypt';
 import { AppError } from '../../lib/app-error.ts';
+import { isUniqueViolation } from '../../lib/unique-violation.ts';
 import type { AccessTokens } from './access-token.ts';
 import { createRefreshTokens } from './refresh-token.ts';
 
 interface AuthServiceOptions {
   prisma: PrismaClient;
   accessTokens: AccessTokens;
-  /** Each step up doubles the time for one hash. Tests use a low value to stay fast. */
-  bcryptCost?: number;
+  /** Each step up doubles the time for one hash. */
+  bcryptCost: number;
 }
 
 export interface Login {
@@ -24,11 +25,7 @@ const userFields = { id: true, email: true } as const;
 
 const notLoggedIn = () => new AppError('not_authenticated', 'Please log in');
 
-function isUniqueViolation(error: unknown): boolean {
-  return error instanceof Error && 'code' in error && error.code === 'P2002';
-}
-
-export function createAuthService({ prisma, accessTokens, bcryptCost = 12 }: AuthServiceOptions) {
+export function createAuthService({ prisma, accessTokens, bcryptCost }: AuthServiceOptions) {
   const refreshTokens = createRefreshTokens(prisma);
   // Compared when the email is unknown, so that answer takes as long as a wrong password.
   const dummyHash = bcrypt.hashSync(randomUUID(), bcryptCost);

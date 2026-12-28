@@ -4,6 +4,12 @@ export type AppErrorCode =
   | 'not_authenticated'
   | 'wrong_origin'
   | 'email_taken'
+  | 'not_found'
+  | 'owner_only'
+  | 'project_limit'
+  | 'user_not_found'
+  | 'already_member'
+  | 'cannot_remove_owner'
   | 'rate_limited';
 
 /** An expected problem that the client may see. Services throw it without knowing about HTTP. */
