@@ -4,6 +4,9 @@ import { Redis } from 'ioredis';
 import { createApp } from './app.ts';
 import { loadApiEnv } from './env.ts';
 import { createStorage } from './lib/storage.ts';
+import { redisLimiterStore } from './middleware/rate-limit.ts';
+import { createAccessTokens } from './modules/auth/access-token.ts';
+import { createAuthService } from './modules/auth/auth.service.ts';
 
 const env = loadApiEnv();
 const prisma = createPrismaClient(env.DATABASE_URL);
@@ -11,8 +14,13 @@ const storage = createStorage(env);
 const redis = new Redis(env.REDIS_URL, { maxRetriesPerRequest: 1 });
 redis.on('error', (error) => console.error(`Redis: ${describeError(error)}`));
 
+const accessTokens = createAccessTokens(env.JWT_ACCESS_SECRET);
+
 const app = createApp({
   webOrigin: env.WEB_ORIGIN,
+  authService: createAuthService({ prisma, accessTokens }),
+  accessTokens,
+  limiterStore: redisLimiterStore(redis),
   healthChecks: {
     database: () => prisma.$queryRaw`SELECT 1`,
     redis: () => redis.ping(),

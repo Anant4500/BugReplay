@@ -1,6 +1,9 @@
+import { MemoryStore } from 'express-rate-limit';
 import request from 'supertest';
 import { expect, test } from 'vitest';
 import { createApp } from './app.ts';
+import { createAccessTokens } from './modules/auth/access-token.ts';
+import type { AuthService } from './modules/auth/auth.service.ts';
 import type { HealthChecks } from './modules/health/health.service.ts';
 
 const up = () => Promise.resolve();
@@ -9,6 +12,10 @@ const down = () => Promise.reject(new Error('connection refused at 10.0.0.5'));
 function appWith(checks: Partial<HealthChecks> = {}) {
   return createApp({
     webOrigin: 'http://localhost:5173',
+    // These tests never reach the auth service.
+    authService: {} as AuthService,
+    accessTokens: createAccessTokens('a-test-secret-with-at-least-32-characters'),
+    limiterStore: () => new MemoryStore(),
     healthChecks: { database: up, redis: up, storage: up, ...checks },
   });
 }

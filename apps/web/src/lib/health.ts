@@ -1,6 +1,5 @@
 import { healthResponseSchema, type HealthResponse } from '@bugreplay/shared';
-
-const apiUrl = (import.meta.env.VITE_API_URL as string | undefined) ?? 'http://localhost:4000';
+import { apiUrl } from './session.ts';
 
 export async function fetchHealth(): Promise<HealthResponse> {
   const response = await fetch(`${apiUrl}/health`, { signal: AbortSignal.timeout(5000) });

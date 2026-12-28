@@ -1,53 +1,49 @@
-import type { HealthResponse } from '@bugreplay/shared';
-import { useQuery } from '@tanstack/react-query';
-import { fetchHealth } from './health.ts';
+import { Navigate, Outlet, Route, Routes } from 'react-router';
+import { restoreSession, useSession } from './lib/session.ts';
+import { AuthPage } from './pages/AuthPage.tsx';
+import { HomePage } from './pages/HomePage.tsx';
+import { StatusPage } from './pages/StatusPage.tsx';
 
-const services = [
-  { key: 'database', label: 'PostgreSQL' },
-  { key: 'redis', label: 'Redis' },
-  { key: 'storage', label: 'S3 storage' },
-] as const satisfies { key: keyof HealthResponse['checks']; label: string }[];
+/** Shows its pages only to the right visitors. The API makes the real access decision. */
+function SessionGate({ allow }: { allow: 'signed-in' | 'signed-out' }) {
+  const { status } = useSession();
+  if (status === allow) return <Outlet />;
+  if (status === 'signed-in') return <Navigate to="/" replace />;
+  if (status === 'signed-out') return <Navigate to="/login" replace />;
 
-function headline(health: HealthResponse | undefined, failed: boolean): string {
-  if (failed) return 'Cannot reach the API';
-  if (!health) return 'Checking services…';
-  return health.status === 'ok' ? 'All services are running' : 'Some services are down';
+  return (
+    <main className="mx-auto max-w-sm px-6 py-16 text-slate-900">
+      {status === 'loading' ? (
+        <p role="status">Loading…</p>
+      ) : (
+        <>
+          <p role="alert">BugReplay cannot be reached right now.</p>
+          <button
+            type="button"
+            onClick={restoreSession}
+            className="mt-4 rounded-md border border-slate-400 px-3 py-1.5 font-medium hover:bg-slate-100"
+          >
+            Try again
+          </button>
+        </>
+      )}
+    </main>
+  );
 }
 
 export function App() {
-  const { data, isError } = useQuery({
-    queryKey: ['health'],
-    queryFn: fetchHealth,
-    refetchInterval: 5000,
-    retry: false,
-  });
-
   return (
-    <main className="mx-auto min-h-screen max-w-md px-6 py-16 text-slate-900">
-      <h1 className="text-2xl font-semibold">BugReplay</h1>
-      <p role="status" className="mt-2 text-slate-600">
-        {headline(data, isError)}
-      </p>
-      {isError && (
-        <p className="mt-4 text-sm text-slate-600">
-          Check that <code className="font-mono">npm run dev</code> is still running.
-        </p>
-      )}
-      {data && !isError && (
-        <ul className="mt-6 divide-y divide-slate-200 border-y border-slate-200">
-          {services.map(({ key, label }) => {
-            const up = data.checks[key] === 'up';
-            return (
-              <li key={key} className="flex justify-between py-3">
-                <span>{label}</span>
-                <span className={up ? 'text-emerald-700' : 'font-medium text-red-700'}>
-                  {up ? 'Running' : 'Down'}
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </main>
+    <Routes>
+      <Route element={<SessionGate allow="signed-in" />}>
+        <Route index element={<HomePage />} />
+      </Route>
+      <Route element={<SessionGate allow="signed-out" />}>
+        {/* The keys give each form its own state when switching between them. */}
+        <Route path="login" element={<AuthPage key="login" mode="login" />} />
+        <Route path="register" element={<AuthPage key="register" mode="register" />} />
+      </Route>
+      <Route path="status" element={<StatusPage />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   );
 }

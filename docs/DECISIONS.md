@@ -22,3 +22,28 @@ real migrations and never touch development data. CI uses the same Compose file.
 keep the primary key index compact, unlike random version 4 ids.
 
 **Redis uses `noeviction`.** BullMQ stores jobs in Redis, so evicting keys would lose work.
+
+## M1: Accounts and login
+
+**Two tokens.** A short access token is checked without a database query on every request. A longer
+refresh token can be ended at any time, because it lives in the database.
+
+**One database row per login, not one per refresh token.** Rotation replaces the hash in that row.
+The check and the change are one `UPDATE`, so two requests with the same token cannot both win, and
+a logout cannot miss a token that is being created at that moment. The table also stays small.
+
+**A reused refresh token ends the login.** We cannot tell the thief from the real user, so both must
+log in again. The dashboard uses a browser lock so that only one tab refreshes at a time.
+
+**SHA-256 for refresh tokens, bcrypt for passwords.** People choose guessable passwords, so checking
+a guess must be slow. A token is 32 random bytes, which nobody can guess, so a fast hash is enough.
+
+**Password limit of 72 bytes.** bcrypt ignores the rest, so a longer password is refused instead of
+being cut silently.
+
+**Login fails when Redis is down.** Without Redis there is no limit on password guessing.
+
+**Prisma error messages are not logged.** A test showed that they contain the query's values, even
+with Prisma's `minimal` error format. The log keeps the error type, code and location.
+
+**`GET /api/auth/me` is an addition to the handbook.** It proves the login check before M2 needs it.
