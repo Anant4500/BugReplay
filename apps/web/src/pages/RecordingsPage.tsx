@@ -16,10 +16,16 @@ const periods = [
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
 function RecordingRow({ session }: { session: SessionSummary }) {
-  const { startedAt, lastSeenAt, startUrl, browser } = session;
+  const { id, startedAt, lastSeenAt, startUrl, browser } = session;
   return (
-    <li className="py-4">
-      <p className="font-medium wrap-anywhere">{startUrl || 'Unknown page'}</p>
+    <li className="relative py-4 hover:bg-slate-50">
+      {/* The link covers the whole row. */}
+      <Link
+        to={`/recordings/${id}`}
+        className="font-medium wrap-anywhere after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-blue-700"
+      >
+        {startUrl || 'Unknown page'}
+      </Link>
       <p className="mt-1 flex flex-wrap gap-x-5 gap-y-1 text-sm text-slate-600">
         <time dateTime={startedAt}>{dateFormat.format(new Date(startedAt))}</time>
         <span>{formatLength(startedAt, lastSeenAt)}</span>

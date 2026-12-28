@@ -33,6 +33,8 @@ jobs:
       - run: npm run test:unit
       - run: npm run services:up
       - run: npm run test:integration
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npm run test:full
       - if: failure()
         run: docker compose logs --tail 100
 

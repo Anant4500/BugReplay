@@ -89,6 +89,7 @@ Only members can use these routes. Everyone else gets the same 404 as for someth
 | Method and path                  | Success                                              |
 | -------------------------------- | ---------------------------------------------------- |
 | `GET /api/projects/:id/sessions` | 200 with up to 25 recordings, newest first           |
+| `GET /api/sessions/:id`          | 200 with one recording and its `projectId`           |
 | `GET /api/sessions/:id/chunks`   | 200 with up to 200 download links, in recorded order |
 
 The list accepts `from` (a date), `search` (part of the first page's address) and `cursor` (the

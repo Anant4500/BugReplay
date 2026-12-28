@@ -1,8 +1,9 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { useState, type ReactNode } from 'react';
+import { lazy, Suspense, useState, type ReactNode } from 'react';
 import { Navigate, Outlet, Route, Routes } from 'react-router';
 import { AppShell } from './components/AppShell.tsx';
 import { Button } from './components/Button.tsx';
+import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import { createQueryClient } from './lib/query-client.ts';
 import { restoreSession, useSession } from './lib/session.ts';
 import { AuthPage } from './pages/AuthPage.tsx';
@@ -11,6 +12,9 @@ import { ProjectSettingsPage } from './pages/ProjectSettingsPage.tsx';
 import { ProjectsPage } from './pages/ProjectsPage.tsx';
 import { RecordingsPage } from './pages/RecordingsPage.tsx';
 import { StatusPage } from './pages/StatusPage.tsx';
+
+/** Loaded only when someone opens a recording, because the replay engine is large. */
+const RecordingPage = lazy(() => import('./pages/RecordingPage.tsx'));
 
 /** Shows its pages only to the right visitors. The API makes the real access decision. */
 function SessionGate({ allow }: { allow: 'signed-in' | 'signed-out' }) {
@@ -56,6 +60,18 @@ export function App() {
               <Route index element={<RecordingsPage />} />
               <Route path="settings" element={<ProjectSettingsPage />} />
             </Route>
+          </Route>
+          <Route element={<AppShell wide />}>
+            <Route
+              path="recordings/:id"
+              element={
+                <ErrorBoundary message="This recording cannot be shown. Reload the page to try again.">
+                  <Suspense fallback={<p role="status">Loading recording…</p>}>
+                    <RecordingPage />
+                  </Suspense>
+                </ErrorBoundary>
+              }
+            />
           </Route>
         </Route>
         <Route element={<SessionGate allow="signed-out" />}>

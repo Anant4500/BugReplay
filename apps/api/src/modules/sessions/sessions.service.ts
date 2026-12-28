@@ -1,5 +1,5 @@
 import type { PrismaClient } from '@bugreplay/db';
-import type { ChunkList, SessionList, SessionQuery } from '@bugreplay/shared';
+import type { ChunkList, SessionDetail, SessionList, SessionQuery } from '@bugreplay/shared';
 import { z } from 'zod';
 import { AppError } from '../../lib/app-error.ts';
 import type { ChunkStorage } from '../../lib/storage.ts';
@@ -70,6 +70,26 @@ export function createSessionsService(
           lastSeenAt: lastSeenAt.toISOString(),
         })),
         nextCursor: end ? encodeCursor(end.startedAt, end.id) : null,
+      };
+    },
+
+    async getSession(userId: string, sessionId: string): Promise<SessionDetail> {
+      await access.requireSessionMember(userId, sessionId);
+      const { startedAt, lastSeenAt, ...session } = await prisma.session.findUniqueOrThrow({
+        where: { id: sessionId },
+        select: {
+          id: true,
+          projectId: true,
+          startedAt: true,
+          lastSeenAt: true,
+          startUrl: true,
+          browser: true,
+        },
+      });
+      return {
+        ...session,
+        startedAt: startedAt.toISOString(),
+        lastSeenAt: lastSeenAt.toISOString(),
       };
     },
 

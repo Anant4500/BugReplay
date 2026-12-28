@@ -3,6 +3,7 @@ import { gunzipSync, gzipSync } from 'node:zlib';
 import { createPrismaClient, type PrismaClient } from '@bugreplay/db';
 import {
   chunkListSchema,
+  sessionDetailSchema,
   sessionListSchema,
   type ErrorResponse,
   type IngestBatch,
@@ -150,6 +151,9 @@ test('a batch is saved, listed and downloaded exactly as it was sent', async () 
   ]);
   expect(Math.abs(Date.now() - Date.parse(sessions[0]!.startedAt))).toBeLessThan(10_000);
 
+  const details = await owner.get(`/sessions/${compressed.sessionId}`);
+  expect(sessionDetailSchema.parse(details.body)).toEqual({ ...sessions[0], projectId: id });
+
   const { chunks, nextAfter } = await listChunks(owner, compressed.sessionId);
   expect(nextAfter).toBeNull();
   expect(await Promise.all(chunks.map(({ url }) => download(url)))).toEqual([compressed, plain]);
@@ -222,15 +226,17 @@ test('T10: a stranger gets the same 404 as for a recording that does not exist',
   const { sessionId } = makeBatch();
   await send(publicKey, makeBatch({ sessionId }));
 
-  const real = await stranger.get(`/sessions/${sessionId}/chunks`);
-  const missing = await stranger.get(`/sessions/${randomUUID()}/chunks`);
-  const malformed = await stranger.get('/sessions/not-an-id/chunks');
-  expect(real.status).toBe(404);
-  expect([missing.status, missing.body]).toEqual([404, real.body]);
-  expect([malformed.status, malformed.body]).toEqual([404, real.body]);
+  for (const path of ['', '/chunks']) {
+    const real = await stranger.get(`/sessions/${sessionId}${path}`);
+    const missing = await stranger.get(`/sessions/${randomUUID()}${path}`);
+    const malformed = await stranger.get(`/sessions/not-an-id${path}`);
+    expect(real.status).toBe(404);
+    expect([missing.status, missing.body]).toEqual([404, real.body]);
+    expect([malformed.status, malformed.body]).toEqual([404, real.body]);
+    expect((await request(app).get(`/api/sessions/${sessionId}${path}`)).status).toBe(401);
+  }
   expect((await stranger.get(`/projects/${id}/sessions`)).status).toBe(404);
 
-  expect((await request(app).get(`/api/sessions/${sessionId}/chunks`)).status).toBe(401);
   expect((await request(app).get(`/api/projects/${id}/sessions`)).status).toBe(401);
 });
 

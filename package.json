@@ -26,6 +26,7 @@
     "test:unit": "vitest run --project unit --project web",
     "test:integration": "vitest run --project integration",
     "test:e2e": "npm run test:e2e -w bugreplay-sdk",
+    "test:full": "npm run test:e2e -w @bugreplay/web",
     "build": "npm run build -w @bugreplay/web"
   },
   "devDependencies": {

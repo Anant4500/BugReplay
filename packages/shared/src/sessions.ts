@@ -9,6 +9,8 @@ export const sessionSummarySchema = z.object({
   browser: z.string(),
 });
 
+export const sessionDetailSchema = sessionSummarySchema.extend({ projectId: z.uuid() });
+
 export const sessionListSchema = z.object({
   sessions: z.array(sessionSummarySchema),
   /** Send it back as `cursor` to get the next page. Null on the last page. */
@@ -41,6 +43,7 @@ export const chunkListSchema = z.object({
 });
 
 export type SessionSummary = z.infer<typeof sessionSummarySchema>;
+export type SessionDetail = z.infer<typeof sessionDetailSchema>;
 export type SessionList = z.infer<typeof sessionListSchema>;
 export type SessionQuery = z.output<typeof sessionQuerySchema>;
 export type ChunkList = z.infer<typeof chunkListSchema>;

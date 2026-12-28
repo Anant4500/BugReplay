@@ -12,7 +12,8 @@ async function fetchMe() {
 }
 
 /** The header around every page that needs a login. */
-export function AppShell() {
+export function AppShell({ wide = false }: { wide?: boolean }) {
+  const width = wide ? 'max-w-7xl' : 'max-w-3xl';
   const { data: user } = useQuery({ queryKey: ['me'], queryFn: fetchMe });
   const [problem, setProblem] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -33,7 +34,7 @@ export function AppShell() {
   return (
     <div className="min-h-screen text-slate-900">
       <header className="border-b border-slate-200">
-        <div className="mx-auto flex max-w-3xl items-center justify-between gap-6 px-6 py-3">
+        <div className={`mx-auto flex ${width} items-center justify-between gap-6 px-6 py-3`}>
           <Link to="/" className="font-semibold">
             BugReplay
           </Link>
@@ -45,7 +46,7 @@ export function AppShell() {
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-3xl px-6 py-10">
+      <main className={`mx-auto ${width} px-6 py-10`}>
         {problem && (
           <p role="alert" className="mb-6 text-red-700">
             {problem}

@@ -14,10 +14,13 @@
   the code snippet on the project page
 - **M5 Storage:** batches in S3, sessions and chunks in PostgreSQL, the recordings list with filters, and
   signed download links
+- **M6 Replay:** the player with timeline, speeds and quiet parts, console and network panels, links to a
+  moment, and a full test from website to replay
 
 ## Next
 
-- **M6 Replay:** the player, timeline, console and network panels
+- **M7 Errors:** group the same error together in the worker. The fingerprint function is written by hand,
+  as the handbook advises
 
 ## Open points
 

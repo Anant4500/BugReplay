@@ -1,26 +1,29 @@
 # Testing
 
-| Command                         | What it checks                         | Needs                                                |
-| ------------------------------- | -------------------------------------- | ---------------------------------------------------- |
-| `npm run test:unit`             | Single parts and the dashboard's pages | Nothing                                              |
-| `npm run test:integration`      | The API with PostgreSQL, Redis and S3  | `npm run services:up`                                |
-| `npm run test:e2e`              | The SDK in a real browser              | `npx playwright install chromium --only-shell`, once |
-| `npm run size -w bugreplay-sdk` | The SDK's size, with a limit of 32 KB  | Nothing                                              |
+| Command                         | What it checks                                              | Needs                                                |
+| ------------------------------- | ----------------------------------------------------------- | ---------------------------------------------------- |
+| `npm run test:unit`             | Single parts and the dashboard's pages                      | Nothing                                              |
+| `npm run test:integration`      | The API with PostgreSQL, Redis and S3                       | `npm run services:up`                                |
+| `npm run test:e2e`              | The SDK in a real browser                                   | `npx playwright install chromium --only-shell`, once |
+| `npm run test:full`             | The whole product in a real browser, from website to replay | `npm run services:up`, and the browser above         |
+| `npm run size -w bugreplay-sdk` | The SDK's size, with a limit of 32 KB                       | Nothing                                              |
 
 ## Handbook cases
 
-| ID  | Scenario                        | Status                                                      |
-| --- | ------------------------------- | ----------------------------------------------------------- |
-| T01 | Type a password and card number | Done, `sdk.e2e.ts`                                          |
-| T02 | Element with `data-private`     | Done in the SDK, replay follows in M6                       |
-| T03 | Same chunk sent twice           | Done, `sessions.integration.test.ts`                        |
-| T04 | Wrong key or origin             | Done, `ingest.integration.test.ts`                          |
-| T05 | Too many requests               | Done, `ingest.integration.test.ts`                          |
-| T06 | Gzip bomb or huge body          | Done, `read-batch.test.ts` and `ingest.integration.test.ts` |
-| T07 | Invalid JSON or shape           | Done, `read-batch.test.ts`                                  |
-| T10 | User B opens user A's data      | Done for projects and recordings                            |
-| T11 | Reused refresh token            | Done, `auth.integration.test.ts`                            |
-| T13 | S3 or API is down               | Done, `sdk.e2e.ts` and `sessions.integration.test.ts`       |
+| ID  | Scenario                            | Status                                                      |
+| --- | ----------------------------------- | ----------------------------------------------------------- |
+| T01 | Type a password and card number     | Done, `sdk.e2e.ts`                                          |
+| T02 | Element with `data-private`         | Done, `sdk.e2e.ts` and `replay.e2e.ts`                      |
+| T03 | Same chunk sent twice               | Done, `sessions.integration.test.ts`                        |
+| T04 | Wrong key or origin                 | Done, `ingest.integration.test.ts`                          |
+| T05 | Too many requests                   | Done, `ingest.integration.test.ts`                          |
+| T06 | Gzip bomb or huge body              | Done, `read-batch.test.ts` and `ingest.integration.test.ts` |
+| T07 | Invalid JSON or shape               | Done, `read-batch.test.ts`                                  |
+| T10 | User B opens user A's data          | Done for projects and recordings                            |
+| T11 | Reused refresh token                | Done, `auth.integration.test.ts`                            |
+| T13 | S3 or API is down                   | Done, `sdk.e2e.ts` and `sessions.integration.test.ts`       |
+| T15 | Script tag inside a console message | Done, `replay.e2e.ts`                                       |
+| T16 | Chunks arrive out of order          | Done, `recording.test.ts` and `replay.e2e.ts`               |
 
 The other cases belong to later modules.
 

@@ -139,3 +139,26 @@ inside the transaction.
 
 **Download links come in parts of 200 and last five minutes.** Links work without a login, so they must
 end soon, and a long recording must not run out of time.
+
+## M6: Replay
+
+**Own controls around rrweb's engine.** They fit the panels and the timeline marks, and the ready-made player
+would hide the interesting part.
+
+**Recordings are hostile until proven otherwise.** Anyone can send one with a public key. The frame has a
+sandbox without scripts, texts are never HTML, and sizes and times are checked before playing.
+
+**After a missing part, playing continues at the next full copy.** Changes applied to the wrong page would
+show something that never happened.
+
+**Everything is downloaded before playing, up to 200 MB.** Jumping stays simple. Loading while playing can be
+added when recordings get larger.
+
+**The slider works in whole milliseconds.** With larger steps the browser rounded the value, which looked
+like the user moving it, and the player jumped away from the end.
+
+**Own skipping of quiet parts.** rrweb's version decides only at an event, so it did nothing when playing
+started in the middle of a quiet part.
+
+**The full test uses the production build.** It is what users get. It also allows running the tests next to
+`npm run dev`.

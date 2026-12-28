@@ -50,7 +50,19 @@ The project key is public by design. Allowed origins, limits and quotas protect 
 | Another project adds to a session | A session belongs to the first project that used its id            |
 | Files are found without the API   | The bucket is private. Links are signed and end after five minutes |
 
+## Replay
+
+| Threat                                     | Protection                                               |
+| ------------------------------------------ | -------------------------------------------------------- |
+| Scripts inside a recording                 | The iframe's sandbox does not allow scripts              |
+| HTML inside messages, errors and addresses | React shows them as text                                 |
+| Nonsense that breaks the player            | Sizes and times are checked, and errors are caught       |
+| Very large recordings                      | At most 200 MB is loaded, and the panels show 1,000 rows |
+| The recorded website learns our addresses  | Images are requested without a referrer                  |
+
 ## Known limits
+
+- Images and fonts load from the recorded website, which can see the request and may no longer have them.
 
 - A download link that was already given out works until its five minutes end, also for a removed member.
 
