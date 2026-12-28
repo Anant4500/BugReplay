@@ -23,6 +23,12 @@ An accepted batch is saved before the answer: first as a file in S3, then as row
 batch arrives again, the answer is 202 and nothing changes. A session id that belongs to another project gets
 409 `session_taken`. See [DATABASE.md](DATABASE.md) for the tables and file names.
 
+## Errors
+
+If a saved batch contains errors, the API adds a job to the `errors` queue in Redis. The worker groups them. A failed
+job is tried again for about 17 minutes and then kept for a week. See [DECISIONS.md](DECISIONS.md) for the
+fingerprint.
+
 ## Limits
 
 | Limit                | Value                                   |

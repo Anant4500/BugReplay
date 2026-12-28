@@ -8,16 +8,24 @@ import { EventPanel } from '../components/EventPanel.tsx';
 import { PlayerControls } from '../components/PlayerControls.tsx';
 import { PlayerStage } from '../components/PlayerStage.tsx';
 import { api, toErrorResponse } from '../lib/api.ts';
+import { formatDate } from '../lib/format-date.ts';
 import { loadRecording, type LoadedRecording } from '../lib/load-recording.ts';
 import { formatLength } from '../lib/sessions.ts';
 import { useReplayer } from '../lib/use-replayer.ts';
 
-const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+/** Shown before an error, to see what led to it. */
+const LEAD_UP_MS = 2000;
 
-/** The "t" of a link, in seconds. Anything else starts at the beginning. */
-function readStart(value: string | null): number {
-  const seconds = Number(value ?? 0);
-  return Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : 0;
+/**
+ * Where to start. Links contain "t", the seconds since the start, or "at", the time of an error by the
+ * visitor's clock. Anything else starts at the beginning.
+ */
+function readStart(params: URLSearchParams, recordingStartMs: number): number {
+  const at = Number(params.get('at') ?? NaN);
+  const start = Number.isNaN(at)
+    ? Number(params.get('t') ?? 0) * 1000
+    : at - recordingStartMs - LEAD_UP_MS;
+  return Number.isFinite(start) && start > 0 ? start : 0;
 }
 
 function Player({ recording, id }: { recording: LoadedRecording; id: string }) {
@@ -28,7 +36,7 @@ function Player({ recording, id }: { recording: LoadedRecording; id: string }) {
   const { state, seek, toggle } = useReplayer(recording, rootRef, {
     speed,
     skipQuietParts,
-    startMs: readStart(params.get('t')),
+    startMs: readStart(params, recording.startMs),
   });
   const { durationMs, gaps } = recording;
   const hasVideo = recording.events.length >= 2;
@@ -140,7 +148,7 @@ export default function RecordingPage() {
       </Link>
       <h1 className="mt-3 text-xl font-semibold wrap-anywhere">{startUrl || 'Unknown page'}</h1>
       <p className="mt-1 flex flex-wrap gap-x-5 gap-y-1 text-sm text-slate-600">
-        <time dateTime={startedAt}>{dateFormat.format(new Date(startedAt))}</time>
+        <time dateTime={startedAt}>{formatDate(startedAt)}</time>
         <span>{formatLength(startedAt, lastSeenAt)}</span>
         <span>{browser}</span>
       </p>

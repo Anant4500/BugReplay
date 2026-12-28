@@ -50,6 +50,14 @@ The project key is public by design. Allowed origins, limits and quotas protect 
 | Another project adds to a session | A session belongs to the first project that used its id            |
 | Files are found without the API   | The bucket is private. Links are signed and end after five minutes |
 
+## Errors
+
+| Threat                                   | Protection                                             |
+| ---------------------------------------- | ------------------------------------------------------ |
+| Opening or changing an error by its id   | The query only finds errors in the user's own projects |
+| Made-up errors fill the database         | At most 1,000 groups per project, and events are small |
+| Data from recordings in the worker's log | Only the job's id and the kind of problem are logged   |
+
 ## Replay
 
 | Threat                                     | Protection                                               |

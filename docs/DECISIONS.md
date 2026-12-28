@@ -162,3 +162,22 @@ started in the middle of a quiet part.
 
 **The full test uses the production build.** It is what users get. It also allows running the tests next to
 `npm run dev`.
+
+## M7: Grouping errors
+
+**The fingerprint uses type, cleaned message, file and function.** Line numbers and the random parts of file
+names change with every release. The price: two bugs in one function with the same message are one group, and
+Chrome and Firefox can have separate groups for one bug.
+
+**The API adds the job after saving, also for a batch that was already saved.** If adding fails, the SDK sends the
+batch again, and the job is added then.
+
+**Errors travel inside the job.** With ids only, the worker would have to download the batch from S3 again.
+
+**Groups are always updated in the same order.** Without it, two jobs could wait for each other.
+
+**The stack is stored once per group, not per event.** This differs from the handbook. It saves space, and made-up
+errors cannot fill the database so quickly. For the same reason a project has at most 1,000 groups.
+
+**Links to an error use the visitor's clock.** The recording uses it too, so the moment is exact even if that
+clock is wrong.

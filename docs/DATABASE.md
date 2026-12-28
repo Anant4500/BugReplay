@@ -72,6 +72,30 @@ One row is one saved batch.
 | `s3_key`     | Name of the file in S3                           |
 | `bytes`      | Size of the file, compressed                     |
 
+## error_groups
+
+One row is one bug in one project.
+
+| Column                          | Notes                                                       |
+| ------------------------------- | ----------------------------------------------------------- |
+| `id`                            | UUID version 7                                              |
+| `project_id`, `fingerprint`     | Unique together, so a bug has one group                     |
+| `type`, `message`, `stack`      | From the first error of the group                           |
+| `count`                         | How often it happened. Changed together with `error_events` |
+| `status`                        | `open`, `resolved` or `ignored`                             |
+| `first_seen_at`, `last_seen_at` | Server times                                                |
+
+## error_events
+
+One row is one time that an error happened.
+
+| Column                          | Notes                                                     |
+| ------------------------------- | --------------------------------------------------------- |
+| `session_id`, `seq`, `position` | Primary key: the recording, the batch and the place in it |
+| `group_id`                      |                                                           |
+| `occurred_at`                   | The visitor's clock, to find the moment in the recording  |
+| `received_at`                   | The server's clock, for sorting                           |
+
 ## Files in S3
 
 `projects/<project id>/sessions/<session id>/<seq>.json.gz`

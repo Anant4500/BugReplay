@@ -3,6 +3,7 @@ import { describeError } from '@bugreplay/shared';
 import { Redis } from 'ioredis';
 import { createApp } from './app.ts';
 import { loadApiEnv } from './env.ts';
+import { createErrorQueue } from './lib/error-queue.ts';
 import { createStorage } from './lib/storage.ts';
 import { redisLimiterStore } from './middleware/rate-limit.ts';
 import { createIngestUsage } from './modules/ingest/ingest-usage.ts';
@@ -13,11 +14,14 @@ const storage = createStorage(env);
 const redis = new Redis(env.REDIS_URL, { maxRetriesPerRequest: 1 });
 redis.on('error', (error) => console.error(`Redis: ${describeError(error)}`));
 
+const errorQueue = createErrorQueue(redis);
+
 const app = createApp({
   webOrigin: env.WEB_ORIGIN,
   jwtSecret: env.JWT_ACCESS_SECRET,
   prisma,
   storage,
+  queueErrors: errorQueue.queueErrors,
   limiterStore: redisLimiterStore(redis),
   ingestUsage: createIngestUsage(redis),
   healthChecks: {
@@ -38,9 +42,11 @@ function shutdown() {
   stopping = true;
   // Finish open requests first, then close the connections they use.
   server.close(() => {
-    redis.disconnect();
     storage.close();
-    void prisma.$disconnect().finally(() => process.exit(0));
+    void Promise.allSettled([errorQueue.close(), prisma.$disconnect()]).finally(() => {
+      redis.disconnect();
+      process.exit(0);
+    });
   });
   server.closeIdleConnections();
 }

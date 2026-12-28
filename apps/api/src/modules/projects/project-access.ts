@@ -34,6 +34,16 @@ export function createProjectAccess(prisma: PrismaClient) {
         : null;
       if (!session) throw new AppError('not_found', 'Recording not found');
     },
+    /** For errors that are opened by their own id. */
+    async requireErrorMember(userId: string, errorId: string): Promise<void> {
+      const group = z.uuid().safeParse(errorId).success
+        ? await prisma.errorGroup.findFirst({
+            where: { id: errorId, project: { members: { some: { userId } } } },
+            select: { id: true },
+          })
+        : null;
+      if (!group) throw new AppError('not_found', 'Error not found');
+    },
     async requireOwner(userId: string, projectId: string): Promise<void> {
       const role = await requireMember(userId, projectId);
       if (role !== 'owner') {

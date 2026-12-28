@@ -30,8 +30,9 @@ model Project {
   allowedOrigins String[] @map("allowed_origins")
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  members  Member[]
-  sessions Session[]
+  members     Member[]
+  sessions    Session[]
+  errorGroups ErrorGroup[]
 
   @@map("projects")
 }
@@ -49,6 +50,7 @@ model Session {
   // Restrict: the recordings in S3 must be deleted before their project (M10).
   project Project @relation(fields: [projectId], references: [id], onDelete: Restrict)
   chunks  Chunk[]
+  errors  ErrorEvent[]
 
   // For the recordings list: newest first, with the id to break ties.
   @@index([projectId, startedAt(sort: Desc), id(sort: Desc)])
@@ -103,4 +105,55 @@ model RefreshToken {
 
   @@index([userId])
   @@map("refresh_tokens")
+}
+
+enum ErrorStatus {
+  open
+  resolved
+  ignored
+
+  @@map("error_status")
+}
+
+/// One bug in one project. Errors with the same fingerprint belong together.
+model ErrorGroup {
+  id          String      @id @default(uuid(7)) @db.Uuid
+  projectId   String      @map("project_id") @db.Uuid
+  fingerprint String
+  /// From the first error of the group.
+  type        String
+  message     String
+  stack       String
+  count       Int         @default(0)
+  status      ErrorStatus @default(open)
+  firstSeenAt DateTime    @map("first_seen_at") @db.Timestamptz(3)
+  lastSeenAt  DateTime    @map("last_seen_at") @db.Timestamptz(3)
+
+  project Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  events  ErrorEvent[]
+
+  @@unique([projectId, fingerprint])
+  // For the list of errors: the latest first, with the id to break ties.
+  @@index([projectId, lastSeenAt(sort: Desc), id(sort: Desc)])
+  @@map("error_groups")
+}
+
+/// One time that an error happened. The key names its place in a batch, so a job that runs twice cannot
+/// count it twice.
+model ErrorEvent {
+  sessionId  String   @map("session_id") @db.Uuid
+  seq        Int
+  position   Int
+  groupId    String   @map("group_id") @db.Uuid
+  /// The visitor's clock, to find the moment in the recording.
+  occurredAt DateTime @map("occurred_at") @db.Timestamptz(3)
+  /// The server's clock, for sorting.
+  receivedAt DateTime @map("received_at") @db.Timestamptz(3)
+
+  session Session    @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  group   ErrorGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@id([sessionId, seq, position])
+  @@index([groupId, receivedAt(sort: Desc)])
+  @@map("error_events")
 }

@@ -1,5 +1,6 @@
 import type { PrismaClient } from '@bugreplay/db';
 import { AppError } from '../../lib/app-error.ts';
+import type { QueueErrors } from '../../lib/error-queue.ts';
 import type { SaveBatch } from '../sessions/save-batch.ts';
 import type { IngestLimits } from './ingest-limits.ts';
 import type { IngestUsage } from './ingest-usage.ts';
@@ -15,6 +16,7 @@ interface IngestServiceOptions {
   usage: IngestUsage;
   limits: IngestLimits;
   saveBatch: SaveBatch;
+  queueErrors: QueueErrors;
 }
 
 interface IncomingBody {
@@ -24,7 +26,13 @@ interface IncomingBody {
   userAgent: string | undefined;
 }
 
-export function createIngestService({ prisma, usage, limits, saveBatch }: IngestServiceOptions) {
+export function createIngestService({
+  prisma,
+  usage,
+  limits,
+  saveBatch,
+  queueErrors,
+}: IngestServiceOptions) {
   return {
     /**
      * Finds the project for a key and checks that the website may use it. There is no cache, so a
@@ -62,6 +70,18 @@ export function createIngestService({ prisma, usage, limits, saveBatch }: Ingest
       }
       const batch = parseBatch(json);
       await saveBatch({ projectId, batch, body, isCompressed, userAgent });
+
+      const { sessionId, seq, errors } = batch;
+      if (errors.length > 0) {
+        // Also for a batch that was already saved: the last attempt may have failed right here.
+        await queueErrors({
+          projectId,
+          sessionId,
+          seq,
+          errors,
+          receivedAt: new Date().toISOString(),
+        });
+      }
     },
   };
 }

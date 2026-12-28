@@ -16,14 +16,16 @@
   signed download links
 - **M6 Replay:** the player with timeline, speeds and quiet parts, console and network panels, links to a
   moment, and a full test from website to replay
+- **M7 Errors:** a queue between API and worker, the fingerprint, grouping, and the errors pages with links to the
+  moment in the replay
 
 ## Next
 
-- **M7 Errors:** group the same error together in the worker. The fingerprint function is written by hand,
-  as the handbook advises
+- **M8 Alerts:** one email for each new error, and for a resolved one that returns
 
 ## Open points
 
+- Errors in recordings from before M7 are not grouped.
 - Recordings are kept until the cleanup in M10. Files without a row also wait for it.
 - The SDK has no published build yet. That and npm belong to M12.
 - Projects cannot be deleted yet. That must also delete recordings from S3, so it belongs to M10.

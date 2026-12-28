@@ -31,6 +31,7 @@ function buildApp(options: { prisma?: PrismaClient; storage?: ChunkStorage } = {
     jwtSecret: env.JWT_ACCESS_SECRET,
     prisma,
     storage,
+    queueErrors: () => Promise.resolve(),
     bcryptCost: 4,
     healthChecks: { database: up, redis: up, storage: up },
     limiterStore: () => new MemoryStore(),

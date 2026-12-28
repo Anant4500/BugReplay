@@ -30,6 +30,7 @@ function buildApp(client: PrismaClient = prisma) {
     // These tests never send recordings.
     ingestUsage: {} as IngestUsage,
     storage: {} as ChunkStorage,
+    queueErrors: () => Promise.resolve(),
   });
 }
 

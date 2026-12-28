@@ -1,29 +1,12 @@
 import type { PrismaClient } from '@bugreplay/db';
 import type { ChunkList, SessionDetail, SessionList, SessionQuery } from '@bugreplay/shared';
-import { z } from 'zod';
-import { AppError } from '../../lib/app-error.ts';
+import { decodeCursor, encodeCursor } from '../../lib/cursor.ts';
 import type { ChunkStorage } from '../../lib/storage.ts';
 import type { ProjectAccess } from '../projects/project-access.ts';
 
 export const SESSIONS_PER_PAGE = 25;
 export const CHUNKS_PER_PAGE = 200;
 const DOWNLOAD_SECONDS = 5 * 60;
-
-const cursorSchema = z.tuple([z.iso.datetime(), z.uuid()]);
-
-const encodeCursor = (startedAt: Date, id: string) =>
-  Buffer.from(JSON.stringify([startedAt.toISOString(), id])).toString('base64url');
-
-function decodeCursor(cursor: string): { startedAt: Date; id: string } {
-  try {
-    const [startedAt, id] = cursorSchema.parse(
-      JSON.parse(Buffer.from(cursor, 'base64url').toString()),
-    );
-    return { startedAt: new Date(startedAt), id };
-  } catch {
-    throw new AppError('invalid_input', 'The cursor is not valid');
-  }
-}
 
 /** Without this, "%" and "_" in the search text would match anything. */
 const escapeLike = (text: string) => text.replace(/[\\%_]/g, '\\$&');
@@ -50,10 +33,7 @@ export function createSessionsService(
           ...(from && { startedAt: { gte: new Date(from) } }),
           ...(search && { startUrl: { contains: escapeLike(search), mode: 'insensitive' } }),
           ...(last && {
-            OR: [
-              { startedAt: { lt: last.startedAt } },
-              { startedAt: last.startedAt, id: { lt: last.id } },
-            ],
+            OR: [{ startedAt: { lt: last.time } }, { startedAt: last.time, id: { lt: last.id } }],
           }),
         },
         select: { id: true, startedAt: true, lastSeenAt: true, startUrl: true, browser: true },
@@ -69,7 +49,7 @@ export function createSessionsService(
           startedAt: startedAt.toISOString(),
           lastSeenAt: lastSeenAt.toISOString(),
         })),
-        nextCursor: end ? encodeCursor(end.startedAt, end.id) : null,
+        nextCursor: end ? encodeCursor({ time: end.startedAt, id: end.id }) : null,
       };
     },
 

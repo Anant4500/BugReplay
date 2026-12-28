@@ -30,6 +30,8 @@ export type RequestEntry = RequestRecord & { time: number; failed: boolean };
 export interface Recording {
   /** Ready for the player: in order, and starting with a full copy of a page. Can be empty. */
   events: eventWithTime[];
+  /** When the recording started, by the visitor's clock. */
+  startMs: number;
   durationMs: number;
   console: ConsoleEntry[];
   requests: RequestEntry[];
@@ -175,6 +177,7 @@ export function buildRecording(batches: NumberedBatch[]): Recording {
   return {
     // The player starts counting at its first event, so that must be the start of the recording.
     events: events[0] ? [{ ...events[0], timestamp: start }, ...events.slice(1)] : [],
+    startMs: start,
     durationMs,
     console: [...consoleEntries.filter((entry) => !isRepeat(entry)), ...errorEntries].sort(
       (a, b) => a.time - b.time,

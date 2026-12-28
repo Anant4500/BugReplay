@@ -31,6 +31,7 @@ const app = createApp({
   // These tests never send recordings.
   ingestUsage: {} as IngestUsage,
   storage: {} as ChunkStorage,
+  queueErrors: () => Promise.resolve(),
 });
 
 type Method = 'get' | 'post' | 'patch' | 'delete';

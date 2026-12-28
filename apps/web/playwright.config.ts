@@ -16,6 +16,13 @@ export default defineConfig({
   use: { ...devices['Desktop Chrome'], baseURL: dashboardUrl },
   webServer: [
     { command: 'tsx src/index.ts', cwd: '../api', env: e2eEnv, port: 4010, reuseExistingServer },
+    // The worker opens no port, so its first message says that it is ready.
+    {
+      command: 'tsx src/index.ts',
+      cwd: '../worker',
+      env: e2eEnv,
+      wait: { stdout: /Worker ready/ },
+    },
     {
       // The production build, as users get it. Always built again, so it is never an old one.
       command: 'vite build --outDir dist-e2e && vite preview --outDir dist-e2e --port 5183',

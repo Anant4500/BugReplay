@@ -1,4 +1,5 @@
 export * from './auth.ts';
+export * from './error-groups.ts';
 export * from './ingest-limits.ts';
 export * from './ingest.ts';
 export * from './projects.ts';

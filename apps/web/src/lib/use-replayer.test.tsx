@@ -33,6 +33,7 @@ const event = (type: number, at: number) =>
   ({ type, timestamp: 1000 + at, data: {} }) as unknown as eventWithTime;
 const recording: Recording = {
   events: [event(4, 0), event(2, 0), event(3, DURATION)],
+  startMs: 1000,
   durationMs: DURATION,
   console: [],
   requests: [],

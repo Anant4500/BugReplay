@@ -9,6 +9,7 @@ export const useCurrentProject = () => useOutletContext<Project>();
 
 const tabs = [
   { to: '.', label: 'Recordings', end: true },
+  { to: 'errors', label: 'Errors', end: false },
   { to: 'settings', label: 'Settings', end: false },
 ];
 

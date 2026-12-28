@@ -93,6 +93,50 @@ test('plays to the end by itself, and can be paused and played again', async ({
   await expect(recorded(page).locator('.line')).toHaveCount(0);
 });
 
+test('the same error from two visitors is one entry, which leads to its moment', async ({
+  page,
+  context,
+  account,
+}) => {
+  for (const visitor of [1, 2]) {
+    const shop = await context.newPage();
+    await shop.addInitScript(
+      (name) => (window.name = name),
+      JSON.stringify({
+        projectKey: account.publicKey,
+        endpoint: `${apiUrl}/ingest/v1/batch`,
+      }),
+    );
+    await shop.goto(`${shopUrl}/`);
+    await shop.click('#add');
+    await shop.waitForTimeout(2600);
+    for (let click = 0; click < visitor; click++) await shop.click('#crash');
+    await shop.waitForTimeout(300);
+    await shop.goto('about:blank');
+    await shop.close();
+  }
+
+  await page.goto(`/projects/${account.projectId}/errors`);
+  await expect(async () => {
+    await page.getByRole('button', { name: 'Refresh' }).click();
+    await expect(page.getByText('3 times')).toBeVisible({ timeout: 500 });
+  }).toPass({ timeout: 10_000 });
+  await expect(page.getByRole('link', { name: 'Cannot pay for :hidden' })).toHaveCount(1);
+
+  await page.getByRole('link', { name: 'Cannot pay for :hidden' }).click();
+  await expect(page.getByText(/It happened in 2 visits/)).toBeVisible();
+  await page.getByRole('link', { name: shopUrl }).first().click();
+  // Two seconds before the error: the item is already in the cart, and nothing is broken yet.
+  await expect(recorded(page).locator('#cart li')).toHaveText(['Shoes 1']);
+  const start = await seconds(page);
+  await page
+    .getByRole('button', { name: /Cannot pay for :hidden/ })
+    .first()
+    .click();
+  expect((await seconds(page)) - start).toBeCloseTo(2, 0);
+  expect(start).toBeGreaterThan(0);
+});
+
 // The last page appears a few milliseconds before the end. The lengths cover every way of rounding.
 for (const length of [1300, 1341, 1350, 1399]) {
   test(`the end of a recording of ${length} ms can be reached`, async ({ page, account }) => {

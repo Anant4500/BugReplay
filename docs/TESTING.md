@@ -19,7 +19,9 @@
 | T05 | Too many requests                   | Done, `ingest.integration.test.ts`                          |
 | T06 | Gzip bomb or huge body              | Done, `read-batch.test.ts` and `ingest.integration.test.ts` |
 | T07 | Invalid JSON or shape               | Done, `read-batch.test.ts`                                  |
-| T10 | User B opens user A's data          | Done for projects and recordings                            |
+| T08 | 100 identical errors at once        | Done for the group, the email follows in M8                 |
+| T09 | Worker job runs twice               | Done, `errors.integration.test.ts`                          |
+| T10 | User B opens user A's data          | Done for projects, recordings and errors                    |
 | T11 | Reused refresh token                | Done, `auth.integration.test.ts`                            |
 | T13 | S3 or API is down                   | Done, `sdk.e2e.ts` and `sessions.integration.test.ts`       |
 | T15 | Script tag inside a console message | Done, `replay.e2e.ts`                                       |

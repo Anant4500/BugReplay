@@ -98,6 +98,19 @@ are `null` at the end.
 
 Download links work for five minutes and need no login.
 
+## Errors
+
+Every member can use these routes. Everyone else gets a 404.
+
+| Method and path                | Success                                                |
+| ------------------------------ | ------------------------------------------------------ |
+| `GET /api/projects/:id/errors` | 200 with up to 25 errors, the latest first             |
+| `GET /api/errors/:id`          | 200 with one error, its stack and the latest 20 visits |
+| `PATCH /api/errors/:id`        | 200 with the changed error                             |
+
+The list accepts `status` (`open`, `resolved` or `ignored`) and `cursor`. The change takes
+`{ "status": "resolved" }`.
+
 ## Ingest
 
 `POST /ingest/v1/batch` receives recordings from the SDK. See [INGEST.md](INGEST.md).

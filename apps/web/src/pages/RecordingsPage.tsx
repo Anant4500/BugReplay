@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 import { Button } from '../components/Button.tsx';
 import { Field } from '../components/Field.tsx';
 import { toErrorResponse } from '../lib/api.ts';
+import { formatDate } from '../lib/format-date.ts';
 import { formatLength, useSessions } from '../lib/sessions.ts';
 import { useCurrentProject } from './ProjectLayout.tsx';
 
@@ -12,8 +13,6 @@ const periods = [
   { value: '1', label: 'Last 24 hours' },
   { value: '7', label: 'Last 7 days' },
 ];
-
-const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
 function RecordingRow({ session }: { session: SessionSummary }) {
   const { id, startedAt, lastSeenAt, startUrl, browser } = session;
@@ -27,7 +26,7 @@ function RecordingRow({ session }: { session: SessionSummary }) {
         {startUrl || 'Unknown page'}
       </Link>
       <p className="mt-1 flex flex-wrap gap-x-5 gap-y-1 text-sm text-slate-600">
-        <time dateTime={startedAt}>{dateFormat.format(new Date(startedAt))}</time>
+        <time dateTime={startedAt}>{formatDate(startedAt)}</time>
         <span>{formatLength(startedAt, lastSeenAt)}</span>
         <span>{browser}</span>
       </p>

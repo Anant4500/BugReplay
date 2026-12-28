@@ -21,6 +21,7 @@ function appWith(checks: Partial<HealthChecks> = {}) {
     // These tests never send recordings.
     ingestUsage: {} as IngestUsage,
     storage: {} as ChunkStorage,
+    queueErrors: () => Promise.resolve(),
     healthChecks: { database: up, redis: up, storage: up, ...checks },
   });
 }

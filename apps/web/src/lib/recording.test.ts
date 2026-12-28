@@ -122,6 +122,7 @@ test('a recording without any page is empty but keeps its messages', () => {
   expect(recording.console).toHaveLength(1);
   expect(buildRecording([])).toEqual({
     events: [],
+    startMs: 0,
     durationMs: 0,
     console: [],
     requests: [],

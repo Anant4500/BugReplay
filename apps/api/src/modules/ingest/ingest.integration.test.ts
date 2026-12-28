@@ -1,13 +1,14 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import { createPrismaClient } from '@bugreplay/db';
-import { MAX_BODY_BYTES } from '@bugreplay/shared';
+import { MAX_BODY_BYTES, type GroupErrorsJob } from '@bugreplay/shared';
 import { MemoryStore } from 'express-rate-limit';
 import { Redis } from 'ioredis';
 import request from 'supertest';
 import { afterAll, afterEach, expect, test, vi } from 'vitest';
 import { createApp } from '../../app.ts';
 import { loadApiEnv } from '../../env.ts';
+import { createErrorQueue, type QueueErrors } from '../../lib/error-queue.ts';
 import type { ChunkStorage } from '../../lib/storage.ts';
 import { redisLimiterStore } from '../../middleware/rate-limit.ts';
 import { defaultIngestLimits, type IngestLimits } from './ingest-limits.ts';
@@ -27,16 +28,28 @@ const storage: ChunkStorage = {
   },
   signedDownloadUrl: (key) => Promise.resolve(`https://storage.test/${key}`),
 };
+/** What the worker would get. */
+const queued: GroupErrorsJob[] = [];
 const up = () => Promise.resolve();
 const website = 'https://shop.test';
 
-function buildApp(limits: Partial<IngestLimits> = {}, connection = redis) {
+const remember: QueueErrors = (job) => {
+  queued.push(job);
+  return Promise.resolve();
+};
+
+function buildApp(
+  limits: Partial<IngestLimits> = {},
+  connection = redis,
+  queueErrors: QueueErrors = remember,
+) {
   const isRealRedis = connection === redis;
   return createApp({
     webOrigin: env.WEB_ORIGIN,
     jwtSecret: env.JWT_ACCESS_SECRET,
     prisma,
     storage,
+    queueErrors,
     bcryptCost: 4,
     healthChecks: { database: up, redis: up, storage: up },
     limiterStore: isRealRedis ? () => new MemoryStore() : redisLimiterStore(connection),
@@ -238,6 +251,49 @@ test('websites can read every answer, and cookies are never allowed', async () =
   }
   const dashboard = await request(app).get('/api/projects').set('Origin', website);
   expect(dashboard.headers['access-control-allow-origin']).toBe(env.WEB_ORIGIN);
+});
+
+test('errors are handed to the worker, and only if there are any', async () => {
+  const { id, publicKey } = await newProject();
+  const error = { type: 'TypeError', message: 'x', stack: '', at: Date.now() };
+  const withError = { ...batch(), errors: [error] };
+  await send(publicKey, { body: gzipSync(JSON.stringify(withError)) });
+  await send(publicKey);
+  expect(queued.filter((job) => job.projectId === id)).toEqual([
+    {
+      projectId: id,
+      sessionId: withError.sessionId,
+      seq: 0,
+      errors: [error],
+      receivedAt: expect.any(String) as string,
+    },
+  ]);
+});
+
+test('if the queue fails after saving, the next attempt still delivers the errors', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  const { id, publicKey } = await newProject();
+  const broken = buildApp({}, redis, () => Promise.reject(new Error('queue is down')));
+  const error = { type: 'TypeError', message: 'x', stack: '', at: Date.now() };
+  const body = gzipSync(JSON.stringify({ ...batch(), errors: [error] }));
+  expect((await send(publicKey, { to: broken, body })).status).toBe(500);
+  expect((await send(publicKey, { body })).status).toBe(202);
+  expect(queued.filter((job) => job.projectId === id)).toHaveLength(1);
+});
+
+test('the same batch waits in the real queue only once', async () => {
+  const { queueErrors, close } = createErrorQueue(redis, `test-${runId}`);
+  const job = {
+    projectId: randomUUID(),
+    sessionId: randomUUID(),
+    seq: 0,
+    receivedAt: new Date().toISOString(),
+    errors: [{ type: 'x', message: 'x', stack: '', at: 1 }],
+  };
+  await Promise.all([queueErrors(job), queueErrors(job), queueErrors({ ...job, seq: 1 })]);
+  expect(await redis.llen(`bull:test-${runId}:wait`)).toBe(2);
+  await close();
+  await redis.del(await redis.keys(`bull:test-${runId}:*`));
 });
 
 test('refused batches are never logged', async () => {

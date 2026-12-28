@@ -7,6 +7,8 @@ import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import { createQueryClient } from './lib/query-client.ts';
 import { restoreSession, useSession } from './lib/session.ts';
 import { AuthPage } from './pages/AuthPage.tsx';
+import { ErrorPage } from './pages/ErrorPage.tsx';
+import { ErrorsPage } from './pages/ErrorsPage.tsx';
 import { ProjectLayout } from './pages/ProjectLayout.tsx';
 import { ProjectSettingsPage } from './pages/ProjectSettingsPage.tsx';
 import { ProjectsPage } from './pages/ProjectsPage.tsx';
@@ -56,8 +58,10 @@ export function App() {
         <Route element={<SessionGate allow="signed-in" />}>
           <Route element={<AppShell />}>
             <Route index element={<ProjectsPage />} />
+            <Route path="errors/:id" element={<ErrorPage />} />
             <Route path="projects/:id" element={<ProjectLayout />}>
               <Route index element={<RecordingsPage />} />
+              <Route path="errors" element={<ErrorsPage />} />
               <Route path="settings" element={<ProjectSettingsPage />} />
             </Route>
           </Route>
