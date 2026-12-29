@@ -1,7 +1,9 @@
 import { z } from 'zod';
+import { RECORDING_DAYS } from './retention.ts';
 import { sessionSummarySchema } from './sessions.ts';
 
-export const SHARE_DAYS = [1, 7, 30] as const;
+/** Not longer than a recording is kept. */
+export const SHARE_DAYS = [1, 7, RECORDING_DAYS] as const;
 
 export const createShareSchema = z.strictObject({ days: z.literal(SHARE_DAYS) });
 

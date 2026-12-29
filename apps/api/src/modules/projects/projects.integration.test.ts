@@ -6,13 +6,13 @@ import {
   projectSchema,
   type Project,
 } from '@bugreplay/shared';
+import type { ChunkStorage } from '@bugreplay/storage';
 import { MemoryStore } from 'express-rate-limit';
 import request from 'supertest';
 import { afterAll, expect, test } from 'vitest';
 import { createApp } from '../../app.ts';
 import { loadApiEnv } from '../../env.ts';
 import { createAccessTokens } from '../auth/access-token.ts';
-import type { ChunkStorage } from '../../lib/storage.ts';
 import type { IngestUsage } from '../ingest/ingest-usage.ts';
 
 const env = loadApiEnv();
@@ -32,6 +32,7 @@ const app = createApp({
   ingestUsage: {} as IngestUsage,
   storage: {} as ChunkStorage,
   queueErrors: () => Promise.resolve(),
+  queueDeletion: () => Promise.resolve(),
 });
 
 type Method = 'get' | 'post' | 'patch' | 'delete';
@@ -69,6 +70,7 @@ const routesFor = (memberId: string): [Method, string, object?][] => [
   ['post', '/rotate-key'],
   ['post', '/members', { email: `someone@${domain}` }],
   ['delete', `/members/${memberId}`],
+  ['delete', ''],
 ];
 
 afterAll(async () => {
@@ -128,6 +130,29 @@ test('a member can look but not change anything', async () => {
     expect([path, reply.status]).toEqual([path, 403]);
     expect(reply.body).toMatchObject({ code: 'owner_only' });
   }
+});
+
+test('only the owner deletes a project, and then it is gone for everyone', async () => {
+  const { id, owner, member, stranger } = await team();
+  expect((await stranger.call('delete', `/${id}`)).status).toBe(404);
+  expect((await member.call('delete', `/${id}`)).status).toBe(403);
+  expect((await member.call('get', `/${id}`)).status).toBe(200);
+
+  expect((await owner.call('delete', `/${id}`)).status).toBe(204);
+  for (const user of [owner, member]) {
+    expect((await user.call('get', `/${id}`)).status).toBe(404);
+    expect((await user.call('get')).body).toEqual({ projects: [] });
+  }
+  expect((await owner.call('delete', `/${id}`)).status).toBe(404);
+});
+
+test('a deleted project makes room for a new one', async () => {
+  const owner = await newUser();
+  const projects: Project[] = [];
+  for (let i = 0; i < MAX_OWNED_PROJECTS; i++) projects.push(await newProject(owner));
+  expect((await owner.call('post', '', { name: 'One more' })).status).toBe(409);
+  await owner.call('delete', `/${projects[0]!.id}`);
+  expect((await owner.call('post', '', { name: 'One more' })).status).toBe(201);
 });
 
 test('everyone switches email alerts only for themselves, and members start without', async () => {

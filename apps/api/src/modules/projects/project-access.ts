@@ -14,7 +14,7 @@ export function createProjectAccess(prisma: PrismaClient) {
   async function requireMember(userId: string, projectId: string): Promise<Role> {
     const member = z.uuid().safeParse(projectId).success
       ? await prisma.member.findUnique({
-          where: { projectId_userId: { projectId, userId } },
+          where: { projectId_userId: { projectId, userId }, project: { deletedAt: null } },
           select: { role: true },
         })
       : null;
@@ -29,7 +29,11 @@ export function createProjectAccess(prisma: PrismaClient) {
     async requireSessionMember(userId: string, sessionId: string): Promise<string> {
       const session = z.uuid().safeParse(sessionId).success
         ? await prisma.session.findFirst({
-            where: { id: sessionId, project: { members: { some: { userId } } } },
+            where: {
+              id: sessionId,
+              deletedAt: null,
+              project: { deletedAt: null, members: { some: { userId } } },
+            },
             select: { projectId: true },
           })
         : null;
@@ -39,7 +43,10 @@ export function createProjectAccess(prisma: PrismaClient) {
     /** For people without an account. The secret of a link opens exactly one recording. */
     async requireShare(token: string): Promise<{ sessionId: string; expiresAt: Date }> {
       const share = await prisma.share.findUnique({
-        where: { tokenHash: hashShareToken(token) },
+        where: {
+          tokenHash: hashShareToken(token),
+          session: { deletedAt: null, project: { deletedAt: null } },
+        },
         select: { sessionId: true, expiresAt: true },
       });
       // The same answer for every reason, so nobody learns that a link existed.
@@ -52,7 +59,7 @@ export function createProjectAccess(prisma: PrismaClient) {
     async requireErrorMember(userId: string, errorId: string): Promise<void> {
       const group = z.uuid().safeParse(errorId).success
         ? await prisma.errorGroup.findFirst({
-            where: { id: errorId, project: { members: { some: { userId } } } },
+            where: { id: errorId, project: { deletedAt: null, members: { some: { userId } } } },
             select: { id: true },
           })
         : null;

@@ -125,7 +125,7 @@ test('the same error from two visitors is one entry, which leads to its moment',
   await expect(page.getByRole('link', { name: 'Cannot pay for :hidden' })).toHaveCount(1);
 
   await page.getByRole('link', { name: 'Cannot pay for :hidden' }).click();
-  await expect(page.getByText(/It happened in 2 visits/)).toBeVisible();
+  await expect(page.getByText(/Recorded in 2 visits/)).toBeVisible();
   await page.getByRole('link', { name: shopUrl }).first().click();
   // Two seconds before the error: the item is already in the cart, and nothing is broken yet.
   await expect(recorded(page).locator('#cart li')).toHaveText(['Shoes 1']);
@@ -162,7 +162,7 @@ test('a new error sends one email, which leads to the replay and to the switch',
   await expect(mail.getByRole('link')).toHaveText(['Watch it happen', 'Switch alerts off']);
 
   await page.goto((await mail.getByRole('link').first().getAttribute('href'))!);
-  await expect(page.getByText(/It happened in 3 visits/)).toBeVisible();
+  await expect(page.getByText(/Recorded in 3 visits/)).toBeVisible();
 
   await page.goto((await mail.getByRole('link').last().getAttribute('href'))!);
   const option = page.getByRole('checkbox', { name: 'Email me about new errors' });
@@ -488,4 +488,34 @@ test('T12: someone without an account watches a shared recording until it is sto
   await visitor.reload();
   await expect(visitor.getByRole('heading', { name: 'This link no longer works' })).toBeVisible();
   await context.close();
+});
+
+test('T14: deleting a recording and a project removes the files from S3', async ({
+  page,
+  account,
+}) => {
+  const { projectId } = account;
+  const [first, second] = [
+    await account.send([{ events: pageAt(START, ['First']) }]),
+    await account.send([{ events: pageAt(START, ['Second']) }]),
+  ];
+  expect(await account.files()).toHaveLength(2);
+
+  await openRecording(page, first);
+  await page.getByRole('button', { name: 'Delete recording' }).click();
+  await page.getByRole('button', { name: 'Delete it now' }).click();
+  await expect(page).toHaveURL(new RegExp(`/projects/${projectId}$`));
+  await expect(page.getByRole('link', { name: shopUrl })).toHaveCount(1);
+  await expect
+    .poll(account.files, { timeout: 10_000 })
+    .toEqual([`projects/${projectId}/sessions/${second}/0.json.gz`]);
+  await page.goto(`/recordings/${first}`);
+  await expect(page.getByRole('heading', { name: 'Recording not found' })).toBeVisible();
+
+  await page.goto(`/projects/${projectId}/settings`);
+  await page.getByLabel('Type “Shop” to confirm').fill('Shop');
+  await page.getByRole('button', { name: 'Delete project' }).click();
+  await expect(page.getByRole('heading', { name: 'Projects' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Shop' })).toHaveCount(0);
+  await expect.poll(account.files, { timeout: 10_000 }).toEqual([]);
 });

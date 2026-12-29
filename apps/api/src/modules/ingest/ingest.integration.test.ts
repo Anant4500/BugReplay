@@ -2,6 +2,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import { createPrismaClient } from '@bugreplay/db';
 import { MAX_BODY_BYTES, type GroupErrorsJob } from '@bugreplay/shared';
+import type { ChunkStorage } from '@bugreplay/storage';
 import { MemoryStore } from 'express-rate-limit';
 import { Redis } from 'ioredis';
 import request from 'supertest';
@@ -9,7 +10,6 @@ import { afterAll, afterEach, expect, test, vi } from 'vitest';
 import { createApp } from '../../app.ts';
 import { loadApiEnv } from '../../env.ts';
 import { createErrorQueue, type QueueErrors } from '../../lib/error-queue.ts';
-import type { ChunkStorage } from '../../lib/storage.ts';
 import { redisLimiterStore } from '../../middleware/rate-limit.ts';
 import { defaultIngestLimits, type IngestLimits } from './ingest-limits.ts';
 import { createIngestUsage } from './ingest-usage.ts';
@@ -50,6 +50,7 @@ function buildApp(
     prisma,
     storage,
     queueErrors,
+    queueDeletion: () => Promise.resolve(),
     bcryptCost: 4,
     healthChecks: { database: up, redis: up, storage: up },
     limiterStore: isRealRedis ? () => new MemoryStore() : redisLimiterStore(connection),

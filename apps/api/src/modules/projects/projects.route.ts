@@ -46,6 +46,11 @@ export function projectsRouter(options: ProjectsRouterOptions): Router {
     res.json(await service.updateProject(currentUserId(req), req.params.id, changes));
   });
 
+  router.delete('/:id', async (req, res) => {
+    await service.deleteProject(currentUserId(req), req.params.id);
+    res.status(204).end();
+  });
+
   router.patch('/:id/alerts', async (req, res) => {
     const { emailAlerts } = parseInput(alertSettingsSchema, req.body);
     res.json(await service.setEmailAlerts(currentUserId(req), req.params.id, emailAlerts));

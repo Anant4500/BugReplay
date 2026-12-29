@@ -1,12 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { createPrismaClient } from '@bugreplay/db';
 import { errorDetailSchema, errorListSchema } from '@bugreplay/shared';
+import type { ChunkStorage } from '@bugreplay/storage';
 import { MemoryStore } from 'express-rate-limit';
 import request from 'supertest';
 import { afterAll, expect, test } from 'vitest';
 import { createApp } from '../../app.ts';
 import { loadApiEnv } from '../../env.ts';
-import type { ChunkStorage } from '../../lib/storage.ts';
 import { createAccessTokens } from '../auth/access-token.ts';
 import type { IngestUsage } from '../ingest/ingest-usage.ts';
 import { ERRORS_PER_PAGE } from './errors.service.ts';
@@ -28,6 +28,7 @@ const app = createApp({
   ingestUsage: {} as IngestUsage,
   storage: {} as ChunkStorage,
   queueErrors: () => Promise.reject(new Error('not used')),
+  queueDeletion: () => Promise.resolve(),
 });
 
 async function newUser() {

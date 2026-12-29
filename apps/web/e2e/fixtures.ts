@@ -3,6 +3,7 @@ import { createPrismaClient } from '@bugreplay/db';
 import { authResponseSchema, projectSchema, type IngestBatch } from '@bugreplay/shared';
 import { test as base, expect, type Page } from '@playwright/test';
 import bcrypt from 'bcrypt';
+import { createStorage, storageEnvSchema } from '@bugreplay/storage';
 import { apiUrl, dashboardUrl, e2eEnv, shopUrl } from './env.ts';
 
 export type Event = IngestBatch['events'][number];
@@ -12,6 +13,8 @@ export interface Account {
   email: string;
   projectId: string;
   publicKey: string;
+  /** The names of all files that S3 holds for the project. */
+  files: () => Promise<string[]>;
   /** Sends made-up batches as a new recording, in the given order, and returns its id. */
   send: (batches: Partial<IngestBatch>[]) => Promise<string>;
 }
@@ -31,6 +34,7 @@ async function call(path: string, token: string | null, method: string, body: ob
 }
 
 const prisma = createPrismaClient(e2eEnv.DATABASE_URL);
+const storage = createStorage(storageEnvSchema.parse(e2eEnv));
 const password = 'only for this test';
 
 /** Creates a user and logs in on the login page. Registering would soon reach its hourly limit. */
@@ -81,6 +85,13 @@ export const test = base.extend<{ account: Account; pageErrors: string[] }>({
       email,
       projectId: created.id,
       publicKey: created.publicKey,
+      async files() {
+        const keys: string[] = [];
+        for await (const files of storage.listFiles(`projects/${created.id}/`)) {
+          keys.push(...files.map(({ key }) => key));
+        }
+        return keys;
+      },
       async send(batches) {
         const sessionId = randomUUID();
         for (const [index, changes] of batches.entries()) {

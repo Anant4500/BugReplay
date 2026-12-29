@@ -1,7 +1,7 @@
 import type { PrismaClient } from '@bugreplay/db';
 import type { ChunkList, SessionSummary } from '@bugreplay/shared';
+import type { ChunkStorage } from '@bugreplay/storage';
 import { AppError } from '../../lib/app-error.ts';
-import type { ChunkStorage } from '../../lib/storage.ts';
 
 export const CHUNKS_PER_PAGE = 200;
 const DOWNLOAD_SECONDS = 5 * 60;

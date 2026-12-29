@@ -3,6 +3,7 @@ export * from './error-groups.ts';
 export * from './ingest-limits.ts';
 export * from './ingest.ts';
 export * from './projects.ts';
+export * from './retention.ts';
 export * from './sessions.ts';
 export * from './share.ts';
 export { parseEnv } from './env.ts';

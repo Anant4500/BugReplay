@@ -11,6 +11,10 @@ export const sessionSummarySchema = z.object({
 
 export const sessionDetailSchema = sessionSummarySchema.extend({
   projectId: z.uuid(),
+  /** When it is deleted automatically. */
+  keptUntil: z.iso.datetime(),
+  /** Whether the user who asked may delete it. */
+  canDelete: z.boolean(),
   /** The recording's link for people without an account, or null if none works. */
   share: z.object({ expiresAt: z.iso.datetime() }).nullable(),
 });

@@ -25,13 +25,14 @@ One row is one login on one device.
 
 ## projects
 
-| Column            | Notes                                                     |
-| ----------------- | --------------------------------------------------------- |
-| `id`              | UUID version 7                                            |
-| `name`            |                                                           |
-| `public_key`      | Unique. Starts with `pk_`. Public, so it is not hashed    |
-| `allowed_origins` | List of exact origins, written the way browsers send them |
-| `created_at`      |                                                           |
+| Column            | Notes                                                                     |
+| ----------------- | ------------------------------------------------------------------------- |
+| `id`              | UUID version 7                                                            |
+| `name`            |                                                                           |
+| `public_key`      | Unique. Starts with `pk_`. Public, so it is not hashed                    |
+| `allowed_origins` | List of exact origins, written the way browsers send them                 |
+| `created_at`      |                                                                           |
+| `deleted_at`      | Hidden from this moment. The worker then removes the project and its data |
 
 ## project_members
 
@@ -59,6 +60,8 @@ One row is one visit in one browser tab.
 | `last_seen_at` | Server time of the latest batch                                               |
 | `start_url`    | First page, cleaned by the SDK                                                |
 | `browser`      | Short name, such as "Chrome on Windows"                                       |
+| `deleted_at`   | Hidden from this moment. Set by the owner, or by the cleanup after 14 days    |
+| `purged_at`    | When the files and data were removed. The empty row goes a day later          |
 
 The index on `project_id`, `started_at` and `id` matches the order of the recordings list.
 
@@ -122,7 +125,7 @@ One row is a link that shows one recording to people without an account.
 | `session_id`                  | Primary key, so a recording has one link at most                    |
 | `project_id`, `created_by_id` | The creator's membership. If it ends, the database deletes the link |
 | `token_hash`                  | SHA-256 of the secret, unique. The secret itself is never saved     |
-| `expires_at`                  | Checked for every request. Old rows wait for the cleanup in M10     |
+| `expires_at`                  | Checked for every request. The cleanup removes old rows             |
 
 ## Files in S3
 
@@ -132,4 +135,4 @@ Each file is one batch as gzip, in the format of [INGEST.md](INGEST.md). Files a
 
 ## About logins
 
-Logging out deletes the row in `refresh_tokens`. Rows that expire without a logout stay until the cleanup job is built in M10.
+Logging out deletes the row in `refresh_tokens`. Rows that expire without a logout are removed by the hourly cleanup.

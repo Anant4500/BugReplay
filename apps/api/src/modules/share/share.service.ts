@@ -1,5 +1,12 @@
 import type { PrismaClient } from '@bugreplay/db';
-import type { ChunkList, NewShare, ShareDays, SharedRecording } from '@bugreplay/shared';
+import {
+  daysAfter,
+  RECORDING_DAYS,
+  type ChunkList,
+  type NewShare,
+  type ShareDays,
+  type SharedRecording,
+} from '@bugreplay/shared';
 import type { ProjectAccess } from '../projects/project-access.ts';
 import type { RecordingReader } from '../sessions/recording-reader.ts';
 import { hashShareToken, newShareToken } from './share-token.ts';
@@ -16,7 +23,11 @@ export function createShareService(
     async createShare(userId: string, sessionId: string, days: ShareDays): Promise<NewShare> {
       const projectId = await access.requireSessionMember(userId, sessionId);
       const token = newShareToken();
-      const expiresAt = new Date(Date.now() + days * 24 * 60 * 60_000);
+      const { startedAt } = await reader.getDetails(sessionId);
+      // A link cannot work longer than its recording is kept.
+      const recordingEnd = daysAfter(new Date(startedAt), RECORDING_DAYS);
+      const chosenEnd = daysAfter(new Date(), days);
+      const expiresAt = chosenEnd < recordingEnd ? chosenEnd : recordingEnd;
       const share = {
         projectId,
         createdById: userId,

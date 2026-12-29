@@ -8,6 +8,7 @@ import {
 } from '@bugreplay/shared';
 import { z } from 'zod';
 import { AppError } from '../../lib/app-error.ts';
+import type { QueueDeletion } from '../../lib/cleanup-queue.ts';
 import { isUniqueViolation } from '../../lib/unique-violation.ts';
 import type { ProjectAccess } from './project-access.ts';
 
@@ -15,7 +16,11 @@ const newPublicKey = () => `pk_${randomBytes(18).toString('base64url')}`;
 
 export type ProjectsService = ReturnType<typeof createProjectsService>;
 
-export function createProjectsService(prisma: PrismaClient, access: ProjectAccess) {
+export function createProjectsService(
+  prisma: PrismaClient,
+  access: ProjectAccess,
+  queueDeletion: QueueDeletion,
+) {
   /** Reads a project for one member. Not being a member gives the same answer as no project. */
   async function getProject(userId: string, projectId: string): Promise<Project> {
     const role = await access.requireMember(userId, projectId);
@@ -53,7 +58,7 @@ export function createProjectsService(prisma: PrismaClient, access: ProjectAcces
 
     async listProjects(userId: string): Promise<ProjectSummary[]> {
       const memberships = await prisma.member.findMany({
-        where: { userId },
+        where: { userId, project: { deletedAt: null } },
         select: { role: true, project: { select: { id: true, name: true } } },
         orderBy: { project: { createdAt: 'desc' } },
       });
@@ -64,7 +69,9 @@ export function createProjectsService(prisma: PrismaClient, access: ProjectAcces
       const id = await prisma.$transaction(async (tx) => {
         // Locks the user's row, so two requests at once cannot both pass the limit check.
         await tx.$queryRaw`SELECT 1 FROM users WHERE id = ${userId}::uuid FOR UPDATE`;
-        const owned = await tx.member.count({ where: { userId, role: 'owner' } });
+        const owned = await tx.member.count({
+          where: { userId, role: 'owner', project: { deletedAt: null } },
+        });
         if (owned >= MAX_OWNED_PROJECTS) {
           throw new AppError('project_limit', `You can own at most ${MAX_OWNED_PROJECTS} projects`);
         }
@@ -95,6 +102,16 @@ export function createProjectsService(prisma: PrismaClient, access: ProjectAcces
         },
       });
       return getProject(userId, projectId);
+    },
+
+    /** Hides the project from everyone at once. The worker then removes it with all recordings. */
+    async deleteProject(userId: string, projectId: string): Promise<void> {
+      await access.requireOwner(userId, projectId);
+      await prisma.project.updateMany({
+        where: { id: projectId, deletedAt: null },
+        data: { deletedAt: new Date() },
+      });
+      await queueDeletion({ kind: 'project', id: projectId });
     },
 
     /** Everyone decides only for themselves. */

@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { createPrismaClient, type PrismaClient } from '@bugreplay/db';
 import { authResponseSchema } from '@bugreplay/shared';
+import type { ChunkStorage } from '@bugreplay/storage';
 import { Redis } from 'ioredis';
 import request from 'supertest';
 import { afterAll, afterEach, expect, test, vi } from 'vitest';
@@ -8,7 +9,6 @@ import { createApp } from '../../app.ts';
 import { loadApiEnv } from '../../env.ts';
 import { redisLimiterStore } from '../../middleware/rate-limit.ts';
 import { REFRESH_COOKIE } from './auth.route.ts';
-import type { ChunkStorage } from '../../lib/storage.ts';
 import type { IngestUsage } from '../ingest/ingest-usage.ts';
 
 const env = loadApiEnv();
@@ -31,6 +31,7 @@ function buildApp(client: PrismaClient = prisma) {
     ingestUsage: {} as IngestUsage,
     storage: {} as ChunkStorage,
     queueErrors: () => Promise.resolve(),
+    queueDeletion: () => Promise.resolve(),
   });
 }
 

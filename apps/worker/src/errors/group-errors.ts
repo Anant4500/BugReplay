@@ -56,6 +56,12 @@ export async function groupErrors(prisma: PrismaClient, job: GroupErrorsJob): Pr
   const { projectId, sessionId, seq, errors } = job;
   const receivedAt = new Date(job.receivedAt);
 
+  // Someone may have deleted the recording or the project while the job was waiting.
+  const session = await prisma.session.count({
+    where: { id: sessionId, deletedAt: null, project: { deletedAt: null } },
+  });
+  if (session === 0) return;
+
   const byFingerprint = new Map<string, { error: ErrorRecord; position: number }[]>();
   errors.forEach((error, position) => {
     const code = fingerprint(error);

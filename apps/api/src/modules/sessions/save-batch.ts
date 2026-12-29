@@ -2,8 +2,8 @@ import { promisify } from 'node:util';
 import { gzip } from 'node:zlib';
 import type { PrismaClient } from '@bugreplay/db';
 import type { IngestBatch } from '@bugreplay/shared';
+import { chunkKey, type ChunkStorage } from '@bugreplay/storage';
 import { AppError } from '../../lib/app-error.ts';
-import type { ChunkStorage } from '../../lib/storage.ts';
 import { browserName } from './browser-name.ts';
 
 const gzipAsync = promisify(gzip);
@@ -17,10 +17,8 @@ export interface ReceivedBatch {
   userAgent: string | undefined;
 }
 
-export type SaveBatch = (received: ReceivedBatch) => Promise<void>;
-
-const chunkKey = (projectId: string, sessionId: string, seq: number) =>
-  `projects/${projectId}/sessions/${sessionId}/${seq}.json.gz`;
+/** Resolves to false if the recording was deleted. Then nothing is saved. */
+export type SaveBatch = (received: ReceivedBatch) => Promise<boolean>;
 
 const taken = () =>
   new AppError('session_taken', 'This session id is already used by another project');
@@ -38,10 +36,16 @@ export function createSaveBatch(prisma: PrismaClient, storage: ChunkStorage): Sa
     const { sessionId, seq } = batch;
     const session = await prisma.session.findUnique({
       where: { id: sessionId },
-      select: { projectId: true, chunks: { where: { seq }, select: { seq: true } } },
+      select: {
+        projectId: true,
+        deletedAt: true,
+        chunks: { where: { seq }, select: { seq: true } },
+      },
     });
     if (session && session.projectId !== projectId) throw taken();
-    if (session && session.chunks.length > 0) return;
+    // Before the upload, so late batches of a deleted recording leave no file.
+    if (session?.deletedAt) return false;
+    if (session && session.chunks.length > 0) return true;
 
     const s3Key = chunkKey(projectId, sessionId, seq);
     const file = isCompressed ? body : await gzipAsync(body);
@@ -50,7 +54,7 @@ export function createSaveBatch(prisma: PrismaClient, storage: ChunkStorage): Sa
     const now = new Date();
     // PostgreSQL cannot store a zero byte.
     const startUrl = batch.url.replaceAll('\0', '');
-    await prisma.$transaction(async (tx) => {
+    return prisma.$transaction(async (tx) => {
       await tx.session.createMany({
         data: {
           id: sessionId,
@@ -63,13 +67,18 @@ export function createSaveBatch(prisma: PrismaClient, storage: ChunkStorage): Sa
         skipDuplicates: true,
       });
       const { count } = await tx.session.updateMany({
-        // Another project may have created the session since the first check.
-        where: { id: sessionId, projectId },
+        // Since the first check, another project may have created the session, or someone deleted it.
+        where: { id: sessionId, projectId, deletedAt: null },
         // The first batch can arrive after the second one, and only it knows the first page.
         data: { lastSeenAt: now, ...(seq === 0 && { startUrl }) },
       });
-      if (count === 0) throw taken();
+      if (count === 0) {
+        const mine = await tx.session.count({ where: { id: sessionId, projectId } });
+        if (mine === 0) throw taken();
+        return false;
+      }
       await tx.chunk.createMany({ data: { sessionId, seq, s3Key, bytes }, skipDuplicates: true });
+      return true;
     });
   };
 }

@@ -36,6 +36,7 @@ export async function sendAlert(
             select: {
               id: true,
               name: true,
+              deletedAt: true,
               // Read for every attempt. Whoever left or switched alerts off gets nothing.
               members: {
                 where: { emailAlerts: true },
@@ -52,9 +53,9 @@ export async function sendAlert(
   const { group, reason } = alert;
   const { project } = group;
   const done = new Set(alert.deliveries.map(({ userId }) => userId));
-  // Someone may have ignored the error while the mail server was down.
-  const waiting =
-    group.status === 'ignored' ? [] : project.members.filter(({ userId }) => !done.has(userId));
+  // Someone may have ignored the error or deleted the project while the mail server was down.
+  const isUnwanted = group.status === 'ignored' || project.deletedAt !== null;
+  const waiting = isUnwanted ? [] : project.members.filter(({ userId }) => !done.has(userId));
   const email = createAlertEmail({
     projectName: project.name,
     reason,

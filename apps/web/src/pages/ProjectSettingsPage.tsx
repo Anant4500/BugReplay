@@ -1,6 +1,13 @@
-import { createProjectSchema, emailSchema, originSchema, type Project } from '@bugreplay/shared';
+import {
+  createProjectSchema,
+  emailSchema,
+  originSchema,
+  RECORDING_DAYS,
+  type Project,
+} from '@bugreplay/shared';
 import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
+import { z } from 'zod';
 import { Button } from '../components/Button.tsx';
 import { CopyButton } from '../components/CopyButton.tsx';
 import { ConfirmButton } from '../components/ConfirmButton.tsx';
@@ -29,7 +36,7 @@ function KeySection({ project }: { project: Project }) {
     <Section title="Project key">
       <p className="mt-1 text-slate-600">
         Tells BugReplay which project a recording belongs to. It will be visible in your website’s
-        code, so it is not a secret.
+        code, so it is not a secret. Recordings are kept for {RECORDING_DAYS} days.
       </p>
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <code className="rounded-md bg-slate-100 px-3 py-2 font-mono text-sm break-all">
@@ -260,6 +267,32 @@ function AlertsSection({ project }: { project: Project }) {
   );
 }
 
+function DeleteSection({ project }: { project: Project }) {
+  const { remove } = useProjectActions();
+  const navigate = useNavigate();
+  const nameSchema = z
+    .string()
+    .trim()
+    .refine((text) => text === project.name, 'This is not the name of this project');
+
+  return (
+    <Section title="Delete project">
+      <p className="mt-1 text-slate-600">
+        Deletes the project with all recordings and errors, for every member. This cannot be undone.
+      </p>
+      <div className="mt-4">
+        <OneFieldForm
+          label={`Type “${project.name}” to confirm`}
+          submitLabel="Delete project"
+          look="danger"
+          schema={nameSchema}
+          onSave={() => remove(project.id, () => navigate('/'))}
+        />
+      </div>
+    </Section>
+  );
+}
+
 export function ProjectSettingsPage() {
   const project = useCurrentProject();
   const { update } = useProjectActions();
@@ -284,6 +317,7 @@ export function ProjectSettingsPage() {
           </div>
         </Section>
       )}
+      {project.role === 'owner' && <DeleteSection project={project} />}
     </>
   );
 }

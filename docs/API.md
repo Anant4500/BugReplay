@@ -49,16 +49,17 @@ A password needs at least 10 characters and at most 72 bytes.
 Every route needs an access token. Someone who is not a member gets the same 404 as for a project that
 does not exist.
 
-| Method and path                            | Who                          | Success                   |
-| ------------------------------------------ | ---------------------------- | ------------------------- |
-| `GET /api/projects`                        | Any user                     | 200, `{ "projects": [] }` |
-| `POST /api/projects`                       | Any user                     | 201 with the project      |
-| `GET /api/projects/:id`                    | Members                      | 200 with the project      |
-| `PATCH /api/projects/:id`                  | Owner                        | 200 with the project      |
-| `PATCH /api/projects/:id/alerts`           | Every member, for themselves | 200 with the project      |
-| `POST /api/projects/:id/rotate-key`        | Owner                        | 200 with the project      |
-| `POST /api/projects/:id/members`           | Owner                        | 201 with the project      |
-| `DELETE /api/projects/:id/members/:userId` | Owner, or members themselves | 204                       |
+| Method and path                            | Who                          | Success                                    |
+| ------------------------------------------ | ---------------------------- | ------------------------------------------ |
+| `GET /api/projects`                        | Any user                     | 200, `{ "projects": [] }`                  |
+| `POST /api/projects`                       | Any user                     | 201 with the project                       |
+| `GET /api/projects/:id`                    | Members                      | 200 with the project                       |
+| `PATCH /api/projects/:id`                  | Owner                        | 200 with the project                       |
+| `DELETE /api/projects/:id`                 | Owner                        | 204. The data is removed in the background |
+| `PATCH /api/projects/:id/alerts`           | Every member, for themselves | 200 with the project                       |
+| `POST /api/projects/:id/rotate-key`        | Owner                        | 200 with the project                       |
+| `POST /api/projects/:id/members`           | Owner                        | 201 with the project                       |
+| `DELETE /api/projects/:id/members/:userId` | Owner, or members themselves | 204                                        |
 
 - Create takes `{ "name": "My shop" }`.
 - Change takes `name`, `allowedOrigins`, or both. `allowedOrigins` replaces the whole list.
@@ -87,11 +88,12 @@ a member per hour.
 
 Only members can use these routes. Everyone else gets the same 404 as for something that does not exist.
 
-| Method and path                  | Success                                              |
-| -------------------------------- | ---------------------------------------------------- |
-| `GET /api/projects/:id/sessions` | 200 with up to 25 recordings, newest first           |
-| `GET /api/sessions/:id`          | 200 with one recording and its `projectId`           |
-| `GET /api/sessions/:id/chunks`   | 200 with up to 200 download links, in recorded order |
+| Method and path                  | Success                                                          |
+| -------------------------------- | ---------------------------------------------------------------- |
+| `GET /api/projects/:id/sessions` | 200 with up to 25 recordings, newest first                       |
+| `GET /api/sessions/:id`          | 200 with one recording and its `projectId`                       |
+| `GET /api/sessions/:id/chunks`   | 200 with up to 200 download links, in recorded order             |
+| `DELETE /api/sessions/:id`       | 204, only for the owner. The files are removed in the background |
 
 The list accepts `from` (a date), `search` (part of the first page's address) and `cursor` (the
 `nextCursor` of the previous page). The chunks accept `after` (the previous `nextAfter`). Both next values
@@ -121,7 +123,7 @@ The list accepts `status` (`open`, `resolved` or `ignored`) and `cursor`. The ch
 | `GET /api/shared`                | Anyone with a link | 200 with the recording's details                       |
 | `GET /api/shared/chunks`         | Anyone with a link | 200 with download links, like for members              |
 
-Creating takes `{ "days": 7 }` with 1, 7 or 30. The last two routes need the header
+Creating takes `{ "days": 7 }` with 1, 7 or 14, but a link never outlives its recording. The last two routes need the header
 `Authorization: Share <secret>`. A link that ended, was stopped or never existed gets the same 404.
 
 ## Ingest

@@ -88,6 +88,15 @@ The project key is public by design. Allowed origins, limits and quotas protect 
 | Reaching more than one recording       | The secret works on two routes and leads to exactly one recording |
 | A former member keeps access by a link | Their links are deleted with their membership                     |
 
+## Deleting
+
+| Threat                              | Protection                                                          |
+| ----------------------------------- | ------------------------------------------------------------------- |
+| Someone deletes what is not theirs  | Only the owner can delete, and strangers get a 404                  |
+| Private files stay behind           | Rows go only after the files, and the cleanup looks for leftovers   |
+| A deleted recording comes back      | Late batches for it are ignored                                     |
+| A mistake in a job deletes too much | Nothing goes without its mark, and a folder's name is checked first |
+
 ## Known limits
 
 - After a link is stopped, files that were already requested can be downloaded for up to five minutes, and what a

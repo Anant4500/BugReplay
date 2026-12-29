@@ -1,10 +1,10 @@
 import type { PrismaClient } from '@bugreplay/db';
+import type { ChunkStorage } from '@bugreplay/storage';
 import { MemoryStore } from 'express-rate-limit';
 import request from 'supertest';
 import { expect, test } from 'vitest';
 import { createApp } from './app.ts';
 import type { HealthChecks } from './modules/health/health.service.ts';
-import type { ChunkStorage } from './lib/storage.ts';
 import type { IngestUsage } from './modules/ingest/ingest-usage.ts';
 
 const up = () => Promise.resolve();
@@ -22,6 +22,7 @@ function appWith(checks: Partial<HealthChecks> = {}) {
     ingestUsage: {} as IngestUsage,
     storage: {} as ChunkStorage,
     queueErrors: () => Promise.resolve(),
+    queueDeletion: () => Promise.resolve(),
     healthChecks: { database: up, redis: up, storage: up, ...checks },
   });
 }

@@ -5,15 +5,16 @@ import {
   chunkListSchema,
   sessionDetailSchema,
   sessionListSchema,
+  type DeletionJob,
   type ErrorResponse,
   type IngestBatch,
 } from '@bugreplay/shared';
+import { chunkKey, createStorage, type ChunkStorage } from '@bugreplay/storage';
 import { MemoryStore } from 'express-rate-limit';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, expect, test, vi } from 'vitest';
 import { createApp } from '../../app.ts';
 import { loadApiEnv } from '../../env.ts';
-import { createStorage, type ChunkStorage } from '../../lib/storage.ts';
 import { createAccessTokens } from '../auth/access-token.ts';
 import { CHUNKS_PER_PAGE } from './recording-reader.ts';
 import { SESSIONS_PER_PAGE } from './sessions.service.ts';
@@ -26,13 +27,17 @@ const runId = randomUUID();
 const website = 'https://shop.test';
 const up = () => Promise.resolve();
 
+const deletions: DeletionJob[] = [];
+const queuedErrors: string[] = [];
+
 function buildApp(options: { prisma?: PrismaClient; storage?: ChunkStorage } = {}) {
   return createApp({
     webOrigin: env.WEB_ORIGIN,
     jwtSecret: env.JWT_ACCESS_SECRET,
     prisma,
     storage,
-    queueErrors: () => Promise.resolve(),
+    queueErrors: ({ sessionId }) => Promise.resolve(void queuedErrors.push(sessionId)),
+    queueDeletion: (job) => Promise.resolve(void deletions.push(job)),
     bcryptCost: 4,
     healthChecks: { database: up, redis: up, storage: up },
     limiterStore: () => new MemoryStore(),
@@ -55,6 +60,8 @@ async function newUser() {
     id,
     get: (path: string, query: object = {}) =>
       request(app).get(`/api${path}`).query(query).set('Authorization', authorization),
+    remove: (path: string) =>
+      request(app).delete(`/api${path}`).set('Authorization', authorization),
   };
 }
 type TestUser = Awaited<ReturnType<typeof newUser>>;
@@ -158,6 +165,8 @@ test('a batch is saved, listed and downloaded exactly as it was sent', async () 
     ...sessions[0],
     projectId: id,
     share: null,
+    canDelete: true,
+    keptUntil: new Date(Date.parse(sessions[0]!.startedAt) + 14 * 24 * 60 * 60_000).toISOString(),
   });
 
   const { chunks, nextAfter } = await listChunks(owner, compressed.sessionId);
@@ -388,4 +397,86 @@ test('strange input is refused or stored safely, never a server error', async ()
     400,
   );
   expect((await send(publicKey, makeBatch({ seq: 5000 }))).status).toBe(400);
+});
+
+test('a deleted recording disappears at once, and late batches do not bring it back', async () => {
+  const { owner, id, publicKey } = await setUp();
+  const error = { type: 'TypeError', message: 'x', stack: '', at: 1 };
+  const batch = makeBatch({ errors: [error] });
+  const kept = makeBatch();
+  await send(publicKey, batch);
+  await send(publicKey, kept);
+  const { chunks } = await listChunks(owner, batch.sessionId);
+
+  expect((await owner.remove(`/sessions/${batch.sessionId}`)).status).toBe(204);
+  expect(deletions).toContainEqual({ kind: 'recording', id: batch.sessionId });
+  for (const path of ['', '/chunks']) {
+    expect((await owner.get(`/sessions/${batch.sessionId}${path}`)).status).toBe(404);
+  }
+  expect((await listSessions(owner, id)).sessions).toMatchObject([{ id: kept.sessionId }]);
+  expect((await owner.remove(`/sessions/${batch.sessionId}`)).status).toBe(404);
+
+  // The visitor's page is still open. The SDK gets its usual answer and stays quiet.
+  queuedErrors.length = 0;
+  const upload = vi.spyOn(storage, 'putOnce');
+  for (const late of [batch, { ...batch, seq: 1 }]) {
+    expect((await send(publicKey, late)).status).toBe(202);
+  }
+  expect(upload).not.toHaveBeenCalled();
+  expect(queuedErrors).toEqual([]);
+  expect(await prisma.chunk.count({ where: { sessionId: batch.sessionId } })).toBe(chunks.length);
+  expect((await listSessions(owner, id)).sessions).toHaveLength(1);
+});
+
+test('a batch that arrives while its recording is being deleted is not saved', async () => {
+  const { owner, publicKey } = await setUp();
+  const batch = makeBatch();
+  await send(publicKey, batch);
+  // Deleted after the first check, during the upload.
+  const slow: ChunkStorage = {
+    ...storage,
+    putOnce: async (...args) => {
+      const bytes = await storage.putOnce(...args);
+      await owner.remove(`/sessions/${batch.sessionId}`);
+      return bytes;
+    },
+  };
+  const late = { ...batch, seq: 1 };
+  expect((await send(publicKey, late, { to: buildApp({ storage: slow }) })).status).toBe(202);
+  expect(await prisma.chunk.count({ where: { sessionId: batch.sessionId } })).toBe(1);
+  await storage.remove(
+    chunkKey(
+      (await prisma.session.findUniqueOrThrow({ where: { id: batch.sessionId } })).projectId,
+      batch.sessionId,
+      1,
+    ),
+  );
+});
+
+test('only the owner can delete a recording', async () => {
+  const { owner, stranger: member, id, publicKey } = await setUp();
+  const { sessionId } = makeBatch();
+  await send(publicKey, makeBatch({ sessionId }));
+  const path = `/sessions/${sessionId}`;
+  const outsider = await newUser();
+  await prisma.member.create({ data: { projectId: id, userId: member.id, role: 'member' } });
+
+  expect((await outsider.remove(path)).status).toBe(404);
+  expect((await outsider.remove('/sessions/not-an-id')).status).toBe(404);
+  expect((await request(app).delete(`/api${path}`)).status).toBe(401);
+  expect((await member.remove(path)).status).toBe(403);
+  expect(sessionDetailSchema.parse((await member.get(path)).body).canDelete).toBe(false);
+  expect((await owner.get(path)).status).toBe(200);
+});
+
+test('a deleted project takes its recordings along and refuses new ones', async () => {
+  const { owner, id, publicKey } = await setUp();
+  const batch = makeBatch();
+  await send(publicKey, batch);
+  expect((await owner.remove(`/projects/${id}`)).status).toBe(204);
+  expect(deletions).toContainEqual({ kind: 'project', id });
+  expect((await owner.get(`/sessions/${batch.sessionId}`)).status).toBe(404);
+  expect((await owner.get(`/projects/${id}/sessions`)).status).toBe(404);
+  // This answer makes the SDK stop.
+  expect((await send(publicKey, { ...batch, seq: 1 })).status).toBe(401);
 });

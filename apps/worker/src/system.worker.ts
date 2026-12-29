@@ -3,7 +3,7 @@ import type { Redis } from 'ioredis';
 
 export const SYSTEM_QUEUE = 'system';
 
-/** Proves that jobs flow through Redis. Real jobs arrive with M7, M8 and M10. */
+/** Proves that jobs flow through Redis. The real jobs have their own queues. */
 export function createSystemWorker(connection: Redis, queueName = SYSTEM_QUEUE) {
   return new Worker(
     queueName,

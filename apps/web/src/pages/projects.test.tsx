@@ -117,6 +117,24 @@ test('a member sees the project without any controls to change it', async () => 
   expect(screen.queryAllByRole('textbox')).toEqual([]);
 });
 
+test('a project is deleted only after typing its name', async () => {
+  serveProject('owner');
+  routes[`DELETE ${path}`] = () => ({ status: 204 });
+  await openPage(`/projects/${id}/settings`);
+  const field = await screen.findByLabelText(`Type “${project.name}” to confirm`);
+  const button = screen.getByRole('button', { name: 'Delete project' });
+  await userEvent.type(field, 'something else');
+  await userEvent.click(button);
+  await screen.findByText('This is not the name of this project');
+  expect(calls).not.toContain(`DELETE ${path}`);
+
+  await userEvent.clear(field);
+  await userEvent.type(field, project.name);
+  await userEvent.click(button);
+  await screen.findByRole('heading', { name: 'Projects' });
+  expect(calls).toContain(`DELETE ${path}`);
+});
+
 test('email alerts can be switched, and a failure keeps the old setting', async () => {
   serveProject('member');
   routes[`PATCH ${path}/alerts`] = ({ body }) => {

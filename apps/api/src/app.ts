@@ -1,9 +1,10 @@
 import type { PrismaClient } from '@bugreplay/db';
+import type { ChunkStorage } from '@bugreplay/storage';
 import cors from 'cors';
 import express, { type Express } from 'express';
 import helmet from 'helmet';
+import type { QueueDeletion } from './lib/cleanup-queue.ts';
 import type { QueueErrors } from './lib/error-queue.ts';
-import type { ChunkStorage } from './lib/storage.ts';
 import { handleError } from './middleware/error-handler.ts';
 import type { LimiterStore } from './middleware/rate-limit.ts';
 import { createAccessTokens } from './modules/auth/access-token.ts';
@@ -33,6 +34,7 @@ export interface AppOptions {
   prisma: PrismaClient;
   storage: ChunkStorage;
   queueErrors: QueueErrors;
+  queueDeletion: QueueDeletion;
   healthChecks: HealthChecks;
   limiterStore: LimiterStore;
   ingestUsage: IngestUsage;
@@ -44,14 +46,14 @@ export interface AppOptions {
 /** Builds the app without opening a port or a connection, so tests can use it directly. */
 export function createApp(options: AppOptions): Express {
   const { webOrigin, jwtSecret, prisma, storage, healthChecks } = options;
-  const { limiterStore, ingestUsage, queueErrors } = options;
+  const { limiterStore, ingestUsage, queueErrors, queueDeletion } = options;
   const { ingestLimits = defaultIngestLimits, bcryptCost = 12 } = options;
   const accessTokens = createAccessTokens(jwtSecret);
   const authService = createAuthService({ prisma, accessTokens, bcryptCost });
   const access = createProjectAccess(prisma);
-  const projectsService = createProjectsService(prisma, access);
+  const projectsService = createProjectsService(prisma, access, queueDeletion);
   const reader = createRecordingReader(prisma, storage);
-  const sessionsService = createSessionsService(prisma, access, reader);
+  const sessionsService = createSessionsService(prisma, access, reader, queueDeletion);
   const shareService = createShareService(prisma, access, reader);
 
   const app = express();

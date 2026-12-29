@@ -1,25 +1,32 @@
 import {
   CreateBucketCommand,
   DeleteObjectCommand,
+  DeleteObjectsCommand,
   GetObjectCommand,
   HeadBucketCommand,
   HeadObjectCommand,
+  ListObjectsV2Command,
   PutBucketCorsCommand,
   PutObjectCommand,
   S3Client,
   S3ServiceException,
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
-import type { ApiEnv } from '../env.ts';
+import type { StorageEnv } from './env.ts';
 
 export type Storage = ReturnType<typeof createStorage>;
 /** The part that recordings need, so tests can replace it. */
 export type ChunkStorage = Pick<Storage, 'putOnce' | 'signedDownloadUrl'>;
 
+export interface StoredFile {
+  key: string;
+  lastModified: Date;
+}
+
 const hasStatus = (error: unknown, status: number) =>
   error instanceof S3ServiceException && error.$metadata.httpStatusCode === status;
 
-export function createStorage(env: ApiEnv) {
+export function createStorage(env: StorageEnv) {
   const Bucket = env.S3_BUCKET;
   const client = new S3Client({
     region: env.S3_REGION,
@@ -38,7 +45,46 @@ export function createStorage(env: ApiEnv) {
       }),
   });
 
+  /** Lists files in groups of up to 1,000, as S3 delivers them. */
+  async function* listFiles(prefix: string): AsyncGenerator<StoredFile[]> {
+    let ContinuationToken: string | undefined;
+    do {
+      const page = await client.send(
+        new ListObjectsV2Command({
+          Bucket,
+          Prefix: prefix,
+          ...(ContinuationToken && { ContinuationToken }),
+        }),
+      );
+      yield (page.Contents ?? []).flatMap(({ Key, LastModified }) =>
+        Key && LastModified ? [{ key: Key, lastModified: LastModified }] : [],
+      );
+      ContinuationToken = page.NextContinuationToken;
+    } while (ContinuationToken);
+  }
+
+  /** Removes up to 1,000 files with one request. Files that are already gone are no problem. */
+  async function removeFiles(keys: string[]): Promise<void> {
+    if (keys.length === 0) return;
+    const { Errors } = await client.send(
+      new DeleteObjectsCommand({
+        Bucket,
+        Delete: { Objects: keys.map((Key) => ({ Key })), Quiet: true },
+      }),
+    );
+    // S3 answers "200 OK" even if it could not remove some of the files.
+    if (Errors && Errors.length > 0) throw new Error(`${Errors.length} files were not removed`);
+  }
+
   return {
+    listFiles,
+    removeFiles,
+    /** Removes every file of a folder. */
+    async removeAll(prefix: string): Promise<void> {
+      // An empty text would mean every file, and "projects/1" would also match "projects/12".
+      if (!/^projects\/.+\/$/.test(prefix)) throw new Error('This is not the folder of a project');
+      for await (const files of listFiles(prefix)) await removeFiles(files.map(({ key }) => key));
+    },
     async ping() {
       await client.send(new HeadBucketCommand({ Bucket }));
     },

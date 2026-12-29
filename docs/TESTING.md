@@ -25,6 +25,7 @@
 | T11 | Reused refresh token                | Done, `auth.integration.test.ts`                            |
 | T12 | Expired or revoked share link       | Done, `share.integration.test.ts` and in a real browser     |
 | T13 | S3 or API is down                   | Done, `sdk.e2e.ts` and `sessions.integration.test.ts`       |
+| T14 | Retention job                       | Done, `cleanup.integration.test.ts` and in a real browser   |
 | T15 | Script tag inside a console message | Done, `replay.e2e.ts`                                       |
 | T16 | Chunks arrive out of order          | Done, `recording.test.ts` and `replay.e2e.ts`               |
 

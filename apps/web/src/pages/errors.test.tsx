@@ -69,7 +69,7 @@ test('open errors are listed first, with their count, and lead to their page', a
   screen.getByText(/^1.?500 times$/);
   await userEvent.click(row);
   await screen.findByRole('heading', { name: 'x is undefined', level: 1 });
-  screen.getByText(/It happened in 40 visits. These are the latest 1./);
+  screen.getByText(/Recorded in 40 visits. These are the latest 1./);
   screen.getByText('at pay (checkout.js)');
 });
 

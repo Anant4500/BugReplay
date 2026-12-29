@@ -14,7 +14,7 @@ interface OneFieldFormProps {
   hint?: string;
   placeholder?: string;
   initialValue?: string;
-  look?: 'primary' | 'secondary';
+  look?: 'primary' | 'secondary' | 'danger';
 }
 
 export function OneFieldForm(props: OneFieldFormProps) {

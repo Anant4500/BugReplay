@@ -35,7 +35,7 @@ export function createErrorsService(prisma: PrismaClient, access: ProjectAccess)
         select: { ...summaryFields, projectId: true, stack: true },
       }),
       prisma.errorEvent.findMany({
-        where: { groupId: errorId },
+        where: { groupId: errorId, session: { deletedAt: null } },
         select: {
           sessionId: true,
           occurredAt: true,
@@ -48,7 +48,8 @@ export function createErrorsService(prisma: PrismaClient, access: ProjectAccess)
       prisma.$queryRaw<{ count: number }[]>`
         SELECT count(DISTINCT session_id)::int AS count
         FROM error_events
-        WHERE group_id = ${errorId}::uuid`,
+        JOIN sessions ON sessions.id = session_id
+        WHERE group_id = ${errorId}::uuid AND sessions.deleted_at IS NULL`,
     ]);
 
     const latest = new Map<string, (typeof events)[number]>();

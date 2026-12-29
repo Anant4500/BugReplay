@@ -1,11 +1,47 @@
-import { sessionDetailSchema } from '@bugreplay/shared';
-import { useQuery } from '@tanstack/react-query';
+import { sessionDetailSchema, type SessionDetail } from '@bugreplay/shared';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
-import { Link, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
+import { ConfirmButton } from '../components/ConfirmButton.tsx';
 import { RecordingHeader, RecordingPlayer } from '../components/RecordingPlayer.tsx';
 import { ShareBox } from '../components/ShareBox.tsx';
 import { api, toErrorResponse } from '../lib/api.ts';
+import { formatDate } from '../lib/format-date.ts';
 import { recordingKey } from '../lib/sessions.ts';
+
+function KeptUntil({ details }: { details: SessionDetail }) {
+  const { id, projectId, keptUntil, canDelete } = details;
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+
+  async function remove() {
+    await api.delete(`/api/sessions/${encodeURIComponent(id)}`);
+    await navigate(`/projects/${projectId}`, { replace: true });
+    queryClient.removeQueries({ queryKey: recordingKey(id) });
+    // The list and the errors that led to this recording.
+    await queryClient.invalidateQueries();
+  }
+
+  return (
+    <section aria-label="Storage" className="mt-10 border-t border-slate-200 pt-6">
+      <p className="text-slate-600">
+        Kept until <time dateTime={keptUntil}>{formatDate(keptUntil)}</time>, then it is deleted
+        automatically.
+      </p>
+      {canDelete && (
+        <div className="mt-4 max-w-2xl">
+          <ConfirmButton
+            label="Delete recording"
+            warning="It disappears for everyone at once, also for people with a link. This cannot be undone."
+            confirmLabel="Delete it now"
+            cancelLabel="Keep it"
+            onConfirm={remove}
+          />
+        </div>
+      )}
+    </section>
+  );
+}
 
 function MemberRecording({ id }: { id: string }) {
   const path = `/api/sessions/${encodeURIComponent(id)}`;
@@ -51,6 +87,7 @@ function MemberRecording({ id }: { id: string }) {
         }
         linkTo={(seconds) => `${window.location.origin}/recordings/${id}?t=${seconds}`}
       />
+      <KeptUntil details={details.data} />
     </>
   );
 }

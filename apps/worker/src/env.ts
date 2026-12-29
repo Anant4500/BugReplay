@@ -1,7 +1,8 @@
 import { parseEnv } from '@bugreplay/shared';
+import { storageEnvSchema } from '@bugreplay/storage';
 import { z } from 'zod';
 
-const workerEnvSchema = z.object({
+const workerEnvSchema = storageEnvSchema.safeExtend({
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
   REDIS_URL: z.url({ protocol: /^rediss?$/ }),
   SMTP_URL: z.url({ protocol: /^smtps?$/ }),

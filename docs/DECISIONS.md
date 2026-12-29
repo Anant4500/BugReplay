@@ -71,7 +71,7 @@ no room for tricks such as `https://shop.test.evil.test`.
 **Replacing a key has its own route.** The handbook puts it in `PATCH`. A separate route cannot happen
 by accident while changing a name.
 
-**No project deletion yet.** It must also remove recordings from S3, so it comes with M10.
+**Project deletion came with M10.** It must also remove recordings from S3.
 
 ## M3: The recording SDK
 
@@ -221,3 +221,23 @@ Addresses are written to logs, and the part after "#" is never sent to a server.
 
 **The link's secret is accepted by two routes only.** It is not a login with fewer rights, where one forgotten check would
 be a leak.
+
+## M10: Deleting and cleanup
+
+**Mark, then files, then rows.** PostgreSQL and S3 cannot share a transaction. The mark hides the data at once. The rows go last,
+because only they know which files exist.
+
+**A deleted recording keeps an almost empty row for one day.** The visitor's page may still send batches, and without the
+row they would create the recording again.
+
+**The hourly cleanup looks for marks too.** A delete job that is lost costs time, but nothing is forgotten.
+
+**Files without a row are removed after a day.** New ones are normal, because the row follows the file. Names that are
+not ours are never touched. The bucket and the database belong together: with a wrong database, all files would look unused.
+
+**Errors stay when their recording is deleted.** They describe the program and not a person. They go 90 days after they
+last happened.
+
+**Sharing links last 14 days at most.** M9 offered 30, but no recording exists that long.
+
+**The storage code is its own package.** The API and the worker both need it.

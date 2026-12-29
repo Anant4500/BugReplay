@@ -71,7 +71,7 @@ function VisitsSection({ error }: { error: ErrorDetail }) {
       <p className="mt-1 text-slate-600">
         {sessions.length === 0
           ? 'The recordings with this error were deleted.'
-          : `It happened in ${formatCount(sessionCount, 'visit', 'visits')}.${
+          : `Recorded in ${formatCount(sessionCount, 'visit', 'visits')}.${
               sessionCount > sessions.length ? ` These are the latest ${sessions.length}.` : ''
             } The replay starts two seconds before the error.`}
       </p>

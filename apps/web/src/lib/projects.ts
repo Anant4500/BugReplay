@@ -39,6 +39,13 @@ export function useProjectActions() {
     return project;
   }
 
+  /** `onClosed` must close the project's page, before its data is removed. */
+  async function forget(id: string, onClosed: () => void | Promise<void>) {
+    await onClosed();
+    queryClient.removeQueries({ queryKey: projectKey(id) });
+    await queryClient.invalidateQueries({ queryKey: listKey, exact: true });
+  }
+
   return {
     create: (name: string) => save(api.post('/api/projects', { name })),
     update: (id: string, changes: ProjectChanges) => save(api.patch(pathOf(id), changes)),
@@ -50,12 +57,13 @@ export function useProjectActions() {
       await api.delete(`${pathOf(id)}/members/${encodeURIComponent(userId)}`);
       await queryClient.invalidateQueries({ queryKey: projectKey(id) });
     },
-    /** `onLeft` must close the project's page, before its data is removed. */
-    leave: async (id: string, userId: string, onLeft: () => void | Promise<void>) => {
+    leave: async (id: string, userId: string, onClosed: () => void | Promise<void>) => {
       await api.delete(`${pathOf(id)}/members/${encodeURIComponent(userId)}`);
-      await onLeft();
-      queryClient.removeQueries({ queryKey: projectKey(id) });
-      await queryClient.invalidateQueries({ queryKey: listKey, exact: true });
+      await forget(id, onClosed);
+    },
+    remove: async (id: string, onClosed: () => void | Promise<void>) => {
+      await api.delete(pathOf(id));
+      await forget(id, onClosed);
     },
   };
 }

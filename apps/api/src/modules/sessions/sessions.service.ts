@@ -1,5 +1,13 @@
 import type { PrismaClient } from '@bugreplay/db';
-import type { ChunkList, SessionDetail, SessionList, SessionQuery } from '@bugreplay/shared';
+import {
+  daysAfter,
+  RECORDING_DAYS,
+  type ChunkList,
+  type SessionDetail,
+  type SessionList,
+  type SessionQuery,
+} from '@bugreplay/shared';
+import type { QueueDeletion } from '../../lib/cleanup-queue.ts';
 import { decodeCursor, encodeCursor } from '../../lib/cursor.ts';
 import type { ProjectAccess } from '../projects/project-access.ts';
 import type { RecordingReader } from './recording-reader.ts';
@@ -15,6 +23,7 @@ export function createSessionsService(
   prisma: PrismaClient,
   access: ProjectAccess,
   reader: RecordingReader,
+  queueDeletion: QueueDeletion,
 ) {
   return {
     /** Newest first. The cursor names the last row seen, so new recordings do not shift the pages. */
@@ -28,6 +37,7 @@ export function createSessionsService(
       const rows = await prisma.session.findMany({
         where: {
           projectId,
+          deletedAt: null,
           ...(from && { startedAt: { gte: new Date(from) } }),
           ...(search && { startUrl: { contains: escapeLike(search), mode: 'insensitive' } }),
           ...(last && {
@@ -53,7 +63,8 @@ export function createSessionsService(
 
     async getSession(userId: string, sessionId: string): Promise<SessionDetail> {
       const projectId = await access.requireSessionMember(userId, sessionId);
-      const [details, share] = await Promise.all([
+      const [role, details, share] = await Promise.all([
+        access.requireMember(userId, projectId),
         reader.getDetails(sessionId),
         prisma.share.findFirst({
           where: { sessionId, expiresAt: { gt: new Date() } },
@@ -63,8 +74,21 @@ export function createSessionsService(
       return {
         ...details,
         projectId,
+        keptUntil: daysAfter(new Date(details.startedAt), RECORDING_DAYS).toISOString(),
+        canDelete: role === 'owner',
         share: share && { expiresAt: share.expiresAt.toISOString() },
       };
+    },
+
+    /** Hides the recording at once. The worker then removes its files and its data. */
+    async deleteSession(userId: string, sessionId: string): Promise<void> {
+      const projectId = await access.requireSessionMember(userId, sessionId);
+      await access.requireOwner(userId, projectId);
+      await prisma.session.updateMany({
+        where: { id: sessionId, deletedAt: null },
+        data: { deletedAt: new Date() },
+      });
+      await queueDeletion({ kind: 'recording', id: sessionId });
     },
 
     async listChunks(userId: string, sessionId: string, after?: number): Promise<ChunkList> {

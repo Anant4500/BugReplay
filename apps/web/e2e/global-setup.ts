@@ -1,8 +1,8 @@
 import { createPrismaClient } from '@bugreplay/db';
+import { createStorage } from '@bugreplay/storage';
 import { Redis } from 'ioredis';
 import prepareDatabase from '../../../tests/integration-setup.ts';
 import { loadApiEnv } from '../../api/src/env.ts';
-import { createStorage } from '../../api/src/lib/storage.ts';
 import { e2eEnv } from './env.ts';
 
 /** Prepares the services and removes what an earlier run left behind. */

@@ -1,5 +1,5 @@
+import { createStorage } from '@bugreplay/storage';
 import { loadApiEnv } from '../src/env.ts';
-import { createStorage } from '../src/lib/storage.ts';
 
 const env = loadApiEnv();
 if (!env.S3_ENDPOINT) {

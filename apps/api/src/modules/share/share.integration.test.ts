@@ -8,12 +8,12 @@ import {
   sharedRecordingSchema,
   type IngestBatch,
 } from '@bugreplay/shared';
+import { createStorage } from '@bugreplay/storage';
 import { MemoryStore } from 'express-rate-limit';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, expect, test, vi } from 'vitest';
 import { createApp } from '../../app.ts';
 import { loadApiEnv } from '../../env.ts';
-import { createStorage } from '../../lib/storage.ts';
 import { createAccessTokens } from '../auth/access-token.ts';
 
 const env = loadApiEnv();
@@ -32,6 +32,7 @@ const buildApp = (db: PrismaClient = prisma) =>
     prisma: db,
     storage,
     queueErrors: () => Promise.resolve(),
+    queueDeletion: () => Promise.resolve(),
     bcryptCost: 4,
     healthChecks: { database: up, redis: up, storage: up },
     limiterStore: () => new MemoryStore(),
@@ -297,4 +298,25 @@ test('trying many links is stopped by a limit', async () => {
   for (let i = 0; i < 301; i++) statuses.push((await open('x'.repeat(43), '', limited)).status);
   expect(statuses.slice(0, 300).every((status) => status === 404)).toBe(true);
   expect(statuses[300]).toBe(429);
+});
+
+test('a link ends with its recording: by its age, or when someone deletes it or the project', async () => {
+  const { owner, projectId, record, batch } = await setUp();
+  const other = await record();
+  await prisma.session.update({
+    where: { id: batch.sessionId },
+    data: { startedAt: new Date(Date.now() - 10 * day) },
+  });
+  const reply = newShareSchema.parse((await share(owner, batch.sessionId, { days: 14 })).body);
+  // Recordings are kept for 14 days, so 4 are left.
+  expect(Date.parse(reply.expiresAt) - Date.now()).toBeCloseTo(4 * day, -4);
+
+  const second = await newToken(owner, other.sessionId);
+  const remove = (path: string) =>
+    request(app).delete(`/api${path}`).set('Authorization', owner.authorization);
+  expect((await remove(`/sessions/${batch.sessionId}`)).status).toBe(204);
+  expect((await open(reply.token)).status).toBe(404);
+  expect((await open(second)).status).toBe(200);
+  expect((await remove(`/projects/${projectId}`)).status).toBe(204);
+  expect((await open(second)).status).toBe(404);
 });

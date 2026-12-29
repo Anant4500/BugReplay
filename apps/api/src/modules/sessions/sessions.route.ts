@@ -21,6 +21,11 @@ export function sessionsRouter(service: SessionsService, accessTokens: AccessTok
     res.json(await service.getSession(currentUserId(req), String(req.params.id)));
   });
 
+  router.delete('/sessions/:id', auth, async (req, res) => {
+    await service.deleteSession(currentUserId(req), String(req.params.id));
+    res.status(204).end();
+  });
+
   router.get('/sessions/:id/chunks', auth, async (req, res) => {
     const { after } = parseInput(chunkQuerySchema, req.query);
     // The answer contains links that work without a login.

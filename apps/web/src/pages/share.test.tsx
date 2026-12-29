@@ -8,6 +8,7 @@ setUpFakeApi();
 
 const id = randomUUID();
 const path = `/api/sessions/${id}`;
+const projectId = randomUUID();
 const token = 'a'.repeat(43);
 const expiresAt = '2027-01-05T10:00:00.000Z';
 const recording = {
@@ -17,11 +18,11 @@ const recording = {
   lastSeenAt: '2026-12-28T10:03:20.000Z',
 };
 
-async function openRecording(share: object | null = null) {
+async function openRecording(share: object | null = null, canDelete = false) {
   loggedIn();
   routes[`GET ${path}`] = () => ({
     status: 200,
-    body: { ...recording, id, projectId: randomUUID(), share },
+    body: { ...recording, id, projectId, share, canDelete, keptUntil: expiresAt },
   });
   routes[`GET ${path}/chunks`] = () => ({ status: 200, body: { chunks: [], nextAfter: null } });
   await openPage(`/recordings/${id}`);
@@ -96,4 +97,22 @@ test('a link that ended says so, and not "log in"', async () => {
   await openPage(`/shared#${token}`);
   await screen.findByRole('heading', { name: 'This link no longer works' }, { timeout: 4000 });
   expect(calls).toEqual(['GET /api/shared']);
+});
+
+test('the owner deletes a recording after confirming, and lands on the list', async () => {
+  routes[`DELETE ${path}`] = () => ({ status: 204 });
+  await openRecording(null, true);
+  await screen.findByText(/^Kept until/);
+  await userEvent.click(screen.getByRole('button', { name: 'Delete recording' }));
+  expect(calls).not.toContain(`DELETE ${path}`);
+  await userEvent.click(screen.getByRole('button', { name: 'Delete it now' }));
+  await waitFor(() => expect(calls).toContain(`GET /api/projects/${projectId}`));
+  expect(calls).toContain(`DELETE ${path}`);
+  expect(screen.queryByRole('button', { name: 'Delete recording' })).toBeNull();
+});
+
+test('members see how long a recording is kept, but no delete button', async () => {
+  await openRecording();
+  await screen.findByText(/^Kept until/);
+  expect(screen.queryByRole('button', { name: 'Delete recording' })).toBeNull();
 });

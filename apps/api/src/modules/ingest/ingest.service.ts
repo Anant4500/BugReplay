@@ -42,7 +42,7 @@ export function createIngestService({
       const project =
         typeof key === 'string' && PUBLIC_KEY.test(key)
           ? await prisma.project.findUnique({
-              where: { publicKey: key },
+              where: { publicKey: key, deletedAt: null },
               select: { id: true, allowedOrigins: true },
             })
           : null;
@@ -69,7 +69,9 @@ export function createIngestService({
         throw new AppError('rate_limited', 'The project is sending too much data. Try again later');
       }
       const batch = parseBatch(json);
-      await saveBatch({ projectId, batch, body, isCompressed, userAgent });
+      const isSaved = await saveBatch({ projectId, batch, body, isCompressed, userAgent });
+      // A deleted recording. The SDK gets the usual answer, because trying again would not help.
+      if (!isSaved) return;
 
       const { sessionId, seq, errors } = batch;
       if (errors.length > 0) {

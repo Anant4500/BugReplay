@@ -12,20 +12,22 @@ flowchart TD
   REDIS --> WORKER[BullMQ worker]
   WORKER --> PG
   WORKER --> MAIL[Email]
+  WORKER -->|delete old files| S3
   S3 -.->|signed URLs| WEB
 ```
 
 ## Folders
 
-| Folder            | Purpose                                           | Added in |
-| ----------------- | ------------------------------------------------- | -------- |
-| `apps/api`        | HTTP API, one folder per feature in `src/modules` | M0       |
-| `apps/worker`     | Background jobs                                   | M0       |
-| `apps/web`        | Dashboard                                         | M0       |
-| `packages/db`     | Prisma schema, migrations and client              | M0       |
-| `packages/shared` | Zod schemas and types used by several apps        | M0       |
-| `packages/sdk`    | Recorder, masking and transport                   | M3       |
-| `apps/demo-shop`  | Deliberately broken demo site                     | M11      |
+| Folder             | Purpose                                           | Added in |
+| ------------------ | ------------------------------------------------- | -------- |
+| `apps/api`         | HTTP API, one folder per feature in `src/modules` | M0       |
+| `apps/worker`      | Background jobs                                   | M0       |
+| `apps/web`         | Dashboard                                         | M0       |
+| `packages/db`      | Prisma schema, migrations and client              | M0       |
+| `packages/shared`  | Zod schemas and types used by several apps        | M0       |
+| `packages/storage` | Files in S3, for the API and the worker           | M10      |
+| `packages/sdk`     | Recorder, masking and transport                   | M3       |
+| `apps/demo-shop`   | Deliberately broken demo site                     | M11      |
 
 Packages export their TypeScript source directly, so there is no build step between them.
 
