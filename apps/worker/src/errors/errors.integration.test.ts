@@ -45,11 +45,15 @@ async function runInWorkers(jobs: GroupErrorsJob[]) {
   const connection = new Redis(env.REDIS_URL, { maxRetriesPerRequest: null });
   const eventsConnection = connection.duplicate();
   const queue = new Queue(queueName, { connection });
+  // Every job that is waited for adds a listener.
+  queue.setMaxListeners(0);
   const events = new QueueEvents(queueName, { connection: eventsConnection });
   await events.waitUntilReady();
   const added = await queue.addBulk(jobs.map((data) => ({ name: 'group', data })));
   const waiting = await queue.getWaitingCount();
-  const workers = [1, 2].map(() => createErrorsWorker(connection, prisma, queueName));
+  const workers = [1, 2].map(() =>
+    createErrorsWorker(connection, prisma, () => Promise.resolve(), queueName),
+  );
 
   await Promise.all(added.map((job) => job.waitUntilFinished(events, 9000)));
   await Promise.all(workers.map((worker) => worker.close()));

@@ -5,7 +5,7 @@ See what the user did before the bug, and play it back like a video.
 A developer adds a small script to their website. When something breaks, they open a dashboard,
 replay the session and see the clicks, console errors and failed requests.
 
-**Status:** in development. Websites can be recorded, and the recordings can be watched with their console messages and requests. The same error is grouped into one entry. Alerts and sharing are not built yet.
+**Status:** in development. Websites can be recorded, and the recordings can be watched with their console messages and requests. The same error is grouped into one entry, and an email tells you about a new one. Sharing is not built yet.
 See [progress](docs/PROGRESS.md).
 
 ## Run it locally
@@ -20,6 +20,8 @@ npm run dev
 
 Open http://localhost:5173 and create an account. http://localhost:5173/status shows whether
 PostgreSQL, Redis and S3 storage are running.
+
+Emails are not sent to real people in development. Read them at http://localhost:8025.
 
 Press Ctrl+C to stop the apps. `npm run services:down` stops the services and keeps their data.
 

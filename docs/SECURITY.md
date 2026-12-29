@@ -58,6 +58,16 @@ The project key is public by design. Allowed origins, limits and quotas protect 
 | Made-up errors fill the database         | At most 1,000 groups per project, and events are small |
 | Data from recordings in the worker's log | Only the job's id and the kind of problem are logged   |
 
+## Emails
+
+| Threat                                | Protection                                                             |
+| ------------------------------------- | ---------------------------------------------------------------------- |
+| Phishing through a made-up error      | Web addresses are removed, HTML is escaped, the only links are our own |
+| A flood of emails                     | At most 10 alerts per project per hour                                 |
+| Extra recipients through a line break | Line breaks are removed from every text                                |
+| Emails to people who did not ask      | Off for new members, and nobody can switch them on for others          |
+| Addresses in the worker's log         | Only the number of failed emails is logged                             |
+
 ## Replay
 
 | Threat                                     | Protection                                               |

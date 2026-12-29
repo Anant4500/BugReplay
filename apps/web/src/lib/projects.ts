@@ -42,6 +42,8 @@ export function useProjectActions() {
   return {
     create: (name: string) => save(api.post('/api/projects', { name })),
     update: (id: string, changes: ProjectChanges) => save(api.patch(pathOf(id), changes)),
+    setEmailAlerts: (id: string, emailAlerts: boolean) =>
+      save(api.patch(`${pathOf(id)}/alerts`, { emailAlerts })),
     rotateKey: (id: string) => save(api.post(`${pathOf(id)}/rotate-key`)),
     addMember: (id: string, email: string) => save(api.post(`${pathOf(id)}/members`, { email })),
     removeMember: async (id: string, userId: string) => {

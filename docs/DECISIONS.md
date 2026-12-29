@@ -181,3 +181,26 @@ errors cannot fill the database so quickly. For the same reason a project has at
 
 **Links to an error use the visitor's clock.** The recording uses it too, so the moment is exact even if that
 clock is wrong.
+
+## M8: Email alerts
+
+**An alert is saved in the same transaction as its error, and sent by another job.** So an alert cannot get lost,
+and a slow mail server does not stop the counting. If the worker stops before the sending job is added, the
+grouping job runs again and finds the alert.
+
+**An email can arrive twice, but never gets lost.** The worker saves each sent email. If it stops between sending
+and saving, that one is sent again.
+
+**At most 10 alerts per project per hour.** Anyone can send made-up errors with the public key.
+
+**Alerts are on for owners and off for members.** Email addresses are not checked, so nobody gets emails that they
+did not ask for. Everyone changes only their own setting.
+
+**Text from a recording never becomes a link.** Web addresses are removed and dots are written as `[.]`, because an
+attacker could use our emails for phishing.
+
+**Mailpit in development and tests.** The real sending code runs, but nothing reaches real people. A mail provider
+follows in M12 and changes only `SMTP_URL` and `MAIL_FROM`.
+
+**`SMTP_URL` uses `127.0.0.1` and not `localhost`.** Nodemailer asks the DNS server for every name, also for
+`localhost`. When an answer got lost, sending failed after 5 seconds. With a real mail server, the retries cover this.

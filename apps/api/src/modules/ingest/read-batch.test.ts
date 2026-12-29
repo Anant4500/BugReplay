@@ -22,8 +22,10 @@ test('reads a batch', async () => {
   expect(parseBatch(await unzip(gzipSync(bytes(batch))))).toEqual(batch);
 });
 
+// Built here, because that takes most of the time. The test's time limit is for stopping it.
+const bomb = gzipSync(Buffer.alloc(300 * 1024 * 1024));
+
 test('T06: a gzip bomb is stopped early, without using its memory', async () => {
-  const bomb = gzipSync(Buffer.alloc(300 * 1024 * 1024));
   expect(bomb.length).toBeLessThan(400 * 1024);
   const before = process.memoryUsage().rss;
   await expect(unzip(bomb)).rejects.toMatchObject({ code: 'too_large' });

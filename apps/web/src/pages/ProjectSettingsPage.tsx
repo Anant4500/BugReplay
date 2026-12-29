@@ -217,6 +217,49 @@ function MembersSection({ project }: { project: Project }) {
   );
 }
 
+function AlertsSection({ project }: { project: Project }) {
+  const { setEmailAlerts } = useProjectActions();
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string>();
+
+  async function change(enabled: boolean) {
+    setPending(true);
+    setError(undefined);
+    try {
+      await setEmailAlerts(project.id, enabled);
+    } catch (caught) {
+      setError(toErrorResponse(caught).error);
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <Section title="Email alerts">
+      <label className="mt-3 flex items-start gap-3">
+        <input
+          type="checkbox"
+          checked={project.emailAlerts}
+          disabled={pending}
+          aria-describedby="alerts-note"
+          onChange={(event) => void change(event.target.checked)}
+          className="mt-1 size-4 accent-blue-700"
+        />
+        <span className="font-medium">Email me about new errors</span>
+      </label>
+      <p id="alerts-note" className="mt-1 ml-7 text-slate-600">
+        One email for each new error, and one if a resolved error comes back. This changes only your
+        own emails.
+      </p>
+      {error && (
+        <p role="alert" className="mt-2 ml-7 text-sm text-red-700">
+          {error}
+        </p>
+      )}
+    </Section>
+  );
+}
+
 export function ProjectSettingsPage() {
   const project = useCurrentProject();
   const { update } = useProjectActions();
@@ -226,6 +269,7 @@ export function ProjectSettingsPage() {
       <KeySection project={project} />
       <WebsitesSection project={project} />
       <InstallSection project={project} />
+      <AlertsSection project={project} />
       <MembersSection project={project} />
       {project.role === 'owner' && (
         <Section title="Project name">

@@ -18,10 +18,12 @@
   moment, and a full test from website to replay
 - **M7 Errors:** a queue between API and worker, the fingerprint, grouping, and the errors pages with links to the
   moment in the replay
+- **M8 Alerts:** one email for each new error and for a resolved one that returns, with retries, a limit per hour and
+  a switch for each member
 
 ## Next
 
-- **M8 Alerts:** one email for each new error, and for a resolved one that returns
+- **M9 Sharing:** links that show one recording to people without an account
 
 ## Open points
 
@@ -30,4 +32,5 @@
 - The SDK has no published build yet. That and npm belong to M12.
 - Projects cannot be deleted yet. That must also delete recordings from S3, so it belongs to M10.
 - Expired logins stay in `refresh_tokens` until the cleanup job in M10.
+- Emails go to Mailpit until a mail provider is chosen in M12.
 - Set Express's `trust proxy` in M12, or rate limits will treat all users as one.

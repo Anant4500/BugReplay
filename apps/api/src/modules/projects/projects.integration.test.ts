@@ -87,6 +87,7 @@ test('a new project has a key, an owner and no allowed websites', async () => {
     role: 'owner',
     publicKey: expect.stringMatching(/^pk_[\w-]{24}$/) as string,
     allowedOrigins: [],
+    emailAlerts: true,
     members: [{ userId: owner.id, email: owner.email, role: 'owner' }],
   });
 });
@@ -126,6 +127,25 @@ test('a member can look but not change anything', async () => {
     const reply = await member.call(method, `/${id}${path}`, body);
     expect([path, reply.status]).toEqual([path, 403]);
     expect(reply.body).toMatchObject({ code: 'owner_only' });
+  }
+});
+
+test('everyone switches email alerts only for themselves, and members start without', async () => {
+  const { id, owner, member, stranger } = await team();
+  const setting = async (user: TestUser) =>
+    projectSchema.parse((await user.call('get', `/${id}`)).body).emailAlerts;
+  expect([await setting(owner), await setting(member)]).toEqual([true, false]);
+
+  const reply = await member.call('patch', `/${id}/alerts`, { emailAlerts: true });
+  expect(projectSchema.parse(reply.body).emailAlerts).toBe(true);
+  await owner.call('patch', `/${id}/alerts`, { emailAlerts: false });
+  expect([await setting(owner), await setting(member)]).toEqual([false, true]);
+
+  const change = { emailAlerts: true };
+  expect((await stranger.call('patch', `/${id}/alerts`, change)).status).toBe(404);
+  expect((await request(app).patch(`/api/projects/${id}/alerts`).send(change)).status).toBe(401);
+  for (const body of [{}, { emailAlerts: 'yes' }, { ...change, userId: owner.id }]) {
+    expect((await member.call('patch', `/${id}/alerts`, body)).status).toBe(400);
   }
 });
 

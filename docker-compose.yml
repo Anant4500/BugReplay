@@ -48,6 +48,18 @@ services:
       interval: 30s
       timeout: 5s
 
+  # Catches every email and shows it at http://localhost:8025. Nothing is sent to real people.
+  mail:
+    image: axllent/mailpit:v1.35.1
+    environment:
+      MP_MAX_MESSAGES: 500
+    ports: ['127.0.0.1:1025:1025', '127.0.0.1:8025:8025']
+    healthcheck:
+      test: ['CMD', '/mailpit', 'readyz']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
 volumes:
   postgres-data:
   redis-data:

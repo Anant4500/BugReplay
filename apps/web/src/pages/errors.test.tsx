@@ -50,6 +50,7 @@ beforeEach(() => {
       role: 'owner',
       publicKey: 'pk_first',
       allowedOrigins: [],
+      emailAlerts: true,
       members: [{ userId: user.id, email: user.email, role: 'owner' }],
     },
   });

@@ -55,6 +55,7 @@ does not exist.
 | `POST /api/projects`                       | Any user                     | 201 with the project      |
 | `GET /api/projects/:id`                    | Members                      | 200 with the project      |
 | `PATCH /api/projects/:id`                  | Owner                        | 200 with the project      |
+| `PATCH /api/projects/:id/alerts`           | Every member, for themselves | 200 with the project      |
 | `POST /api/projects/:id/rotate-key`        | Owner                        | 200 with the project      |
 | `POST /api/projects/:id/members`           | Owner                        | 201 with the project      |
 | `DELETE /api/projects/:id/members/:userId` | Owner, or members themselves | 204                       |

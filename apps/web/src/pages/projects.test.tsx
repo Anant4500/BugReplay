@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { Project } from '@bugreplay/shared';
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, expect, test } from 'vitest';
 import { calls, loggedIn, openPage, routes, setUpFakeApi, user } from '../test/open-app.tsx';
@@ -22,6 +22,7 @@ function serveProject(role: Project['role']) {
     role,
     publicKey: 'pk_first',
     allowedOrigins: ['https://shop.test'],
+    emailAlerts: role === 'owner',
     members: [me, other],
   };
   const reply = (status = 200) => ({ status, body: project });
@@ -114,6 +115,27 @@ test('a member sees the project without any controls to change it', async () => 
   const buttons = screen.getAllByRole('button').map((button) => button.textContent);
   expect(buttons).toEqual(['Log out', 'Copy key', 'Copy code', 'Leave project']);
   expect(screen.queryAllByRole('textbox')).toEqual([]);
+});
+
+test('email alerts can be switched, and a failure keeps the old setting', async () => {
+  serveProject('member');
+  routes[`PATCH ${path}/alerts`] = ({ body }) => {
+    project = { ...project, ...(body as Partial<Project>) };
+    return { status: 200, body: project };
+  };
+  await openPage(`/projects/${id}/settings`);
+  const find = () => screen.findByRole<HTMLInputElement>('checkbox', { name: /Email me/ });
+  expect((await find()).checked).toBe(false);
+  await userEvent.click(await find());
+  await waitFor(async () => expect((await find()).checked).toBe(true));
+
+  routes[`PATCH ${path}/alerts`] = () => ({
+    status: 500,
+    body: { error: 'Internal server error' },
+  });
+  await userEvent.click(await find());
+  expect((await screen.findByRole('alert')).textContent).toBe('Internal server error');
+  expect((await find()).checked).toBe(true);
 });
 
 test('leaving shows an error if it fails, and goes to the list if it works', async () => {

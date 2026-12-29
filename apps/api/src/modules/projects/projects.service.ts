@@ -27,7 +27,7 @@ export function createProjectsService(prisma: PrismaClient, access: ProjectAcces
         publicKey: true,
         allowedOrigins: true,
         members: {
-          select: { role: true, user: { select: { id: true, email: true } } },
+          select: { role: true, emailAlerts: true, user: { select: { id: true, email: true } } },
           // The enum lists the owner first.
           orderBy: [{ role: 'asc' }, { createdAt: 'asc' }],
         },
@@ -37,6 +37,9 @@ export function createProjectsService(prisma: PrismaClient, access: ProjectAcces
     return {
       ...project,
       role,
+      emailAlerts: project.members.some(
+        ({ user, emailAlerts }) => user.id === userId && emailAlerts,
+      ),
       members: project.members.map(({ role, user }) => ({
         userId: user.id,
         email: user.email,
@@ -69,7 +72,7 @@ export function createProjectsService(prisma: PrismaClient, access: ProjectAcces
           data: {
             name,
             publicKey: newPublicKey(),
-            members: { create: { userId, role: 'owner' } },
+            members: { create: { userId, role: 'owner', emailAlerts: true } },
           },
           select: { id: true },
         });
@@ -90,6 +93,16 @@ export function createProjectsService(prisma: PrismaClient, access: ProjectAcces
           ...(name !== undefined && { name }),
           ...(allowedOrigins !== undefined && { allowedOrigins }),
         },
+      });
+      return getProject(userId, projectId);
+    },
+
+    /** Everyone decides only for themselves. */
+    async setEmailAlerts(userId: string, projectId: string, enabled: boolean): Promise<Project> {
+      await access.requireMember(userId, projectId);
+      await prisma.member.updateMany({
+        where: { projectId, userId },
+        data: { emailAlerts: enabled },
       });
       return getProject(userId, projectId);
     },

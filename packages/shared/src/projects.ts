@@ -59,6 +59,9 @@ export const updateProjectSchema = z
 
 export const addMemberSchema = z.strictObject({ email: emailSchema });
 
+/** Whether I get an email about new errors in a project. */
+export const alertSettingsSchema = z.strictObject({ emailAlerts: z.boolean() });
+
 export const roleSchema = z.enum(['owner', 'member']);
 
 export const projectSummarySchema = z.object({
@@ -71,6 +74,8 @@ export const projectSummarySchema = z.object({
 export const projectSchema = projectSummarySchema.extend({
   publicKey: z.string(),
   allowedOrigins: z.array(z.string()),
+  /** The setting of the user who asked. */
+  emailAlerts: z.boolean(),
   members: z.array(z.object({ userId: z.uuid(), email: z.string(), role: roleSchema })),
 });
 

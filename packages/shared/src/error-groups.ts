@@ -2,6 +2,9 @@ import { z } from 'zod';
 import { errorRecordSchema } from './ingest.ts';
 
 export const ERROR_QUEUE = 'errors';
+export const ALERT_QUEUE = 'alerts';
+
+export const sendAlertJobSchema = z.object({ alertId: z.uuid() });
 
 /** Work for the worker: the errors of one batch. */
 export const groupErrorsJobSchema = z.object({
@@ -54,6 +57,7 @@ export const errorQuerySchema = z.object({
 
 export const updateErrorSchema = z.strictObject({ status: errorStatusSchema });
 
+export type SendAlertJob = z.infer<typeof sendAlertJobSchema>;
 export type GroupErrorsJob = z.infer<typeof groupErrorsJobSchema>;
 export type ErrorStatus = z.infer<typeof errorStatusSchema>;
 export type ErrorSummary = z.infer<typeof errorSummarySchema>;

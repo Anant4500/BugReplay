@@ -1,4 +1,9 @@
-import { addMemberSchema, createProjectSchema, updateProjectSchema } from '@bugreplay/shared';
+import {
+  addMemberSchema,
+  alertSettingsSchema,
+  createProjectSchema,
+  updateProjectSchema,
+} from '@bugreplay/shared';
 import express, { Router } from 'express';
 import { parseInput } from '../../lib/parse-input.ts';
 import { createMemberLimiter, type LimiterStore } from '../../middleware/rate-limit.ts';
@@ -39,6 +44,11 @@ export function projectsRouter(options: ProjectsRouterOptions): Router {
   router.patch('/:id', async (req, res) => {
     const changes = parseInput(updateProjectSchema, req.body);
     res.json(await service.updateProject(currentUserId(req), req.params.id, changes));
+  });
+
+  router.patch('/:id/alerts', async (req, res) => {
+    const { emailAlerts } = parseInput(alertSettingsSchema, req.body);
+    res.json(await service.setEmailAlerts(currentUserId(req), req.params.id, emailAlerts));
   });
 
   router.post('/:id/rotate-key', async (req, res) => {

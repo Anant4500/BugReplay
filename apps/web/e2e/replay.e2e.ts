@@ -5,6 +5,7 @@ import {
   consoleMessage,
   element,
   expect,
+  inbox,
   logIn,
   pageAt,
   START,
@@ -135,6 +136,42 @@ test('the same error from two visitors is one entry, which leads to its moment',
     .click();
   expect((await seconds(page)) - start).toBeCloseTo(2, 0);
   expect(start).toBeGreaterThan(0);
+});
+
+test('a new error sends one email, which leads to the replay and to the switch', async ({
+  page,
+  context,
+  account,
+}) => {
+  const error = {
+    type: 'TypeError',
+    message: 'Cannot read total, see https://evil.test',
+    stack: 'at pay (https://shop.test/checkout.js:1:1)',
+    at: START + 3000,
+  };
+  const events = [...pageAt(START, ['Shop']), consoleMessage(START + 4000, 'warn', 'end')];
+  for (let visit = 0; visit < 3; visit++) await account.send([{ events, errors: [error] }]);
+  await expect.poll(() => inbox(account.email), { timeout: 10_000 }).toHaveLength(1);
+
+  const [email] = await inbox(account.email);
+  expect(email!.subject).toBe('[Shop] New error: TypeError');
+  const mail = await context.newPage();
+  await mail.setContent(email!.html);
+  // The address in the made-up error is gone, so only our own links are left.
+  await expect(mail.getByText('Cannot read total, see [address removed]')).toBeVisible();
+  await expect(mail.getByRole('link')).toHaveText(['Watch it happen', 'Switch alerts off']);
+
+  await page.goto((await mail.getByRole('link').first().getAttribute('href'))!);
+  await expect(page.getByText(/It happened in 3 visits/)).toBeVisible();
+
+  await page.goto((await mail.getByRole('link').last().getAttribute('href'))!);
+  const option = page.getByRole('checkbox', { name: 'Email me about new errors' });
+  await expect(option).toBeChecked();
+  await option.click();
+  await expect(option).not.toBeChecked();
+  await page.reload();
+  await expect(option).not.toBeChecked();
+  expect(await inbox(account.email)).toHaveLength(1);
 });
 
 // The last page appears a few milliseconds before the end. The lengths cover every way of rounding.

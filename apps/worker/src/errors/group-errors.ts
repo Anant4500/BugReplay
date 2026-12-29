@@ -1,5 +1,6 @@
 import type { PrismaClient } from '@bugreplay/db';
 import type { ErrorRecord, GroupErrorsJob } from '@bugreplay/shared';
+import { createAlerts, type NewAlert, type Transaction } from '../alerts/create-alerts.ts';
 import { fingerprint } from './fingerprint.ts';
 
 /**
@@ -10,8 +11,6 @@ export const MAX_GROUPS_PER_PROJECT = 1000;
 
 /** Later than any real clock, and still a date that PostgreSQL can store. */
 const LATEST_TIME = Date.UTC(2100, 0);
-
-type Transaction = Parameters<Parameters<PrismaClient['$transaction']>[0]>[0];
 
 /** PostgreSQL cannot store a zero byte. */
 const clean = (text: string) => text.replaceAll('\0', '');
@@ -26,13 +25,13 @@ async function findGroup(
   code: string,
   { type, message, stack }: ErrorRecord,
   receivedAt: Date,
-): Promise<{ id: string } | null> {
+): Promise<{ id: string; isNew: boolean } | null> {
   const where = { projectId_fingerprint: { projectId, fingerprint: code } };
   const known = await tx.errorGroup.findUnique({ where, select: { id: true } });
-  if (known) return known;
+  if (known) return { ...known, isNew: false };
   if ((await tx.errorGroup.count({ where: { projectId } })) >= MAX_GROUPS_PER_PROJECT) return null;
 
-  await tx.errorGroup.createMany({
+  const { count } = await tx.errorGroup.createMany({
     data: {
       projectId,
       fingerprint: code,
@@ -45,7 +44,8 @@ async function findGroup(
     // Another job may have created the same group a moment ago.
     skipDuplicates: true,
   });
-  return tx.errorGroup.findUniqueOrThrow({ where, select: { id: true } });
+  const created = await tx.errorGroup.findUniqueOrThrow({ where, select: { id: true } });
+  return { ...created, isNew: count === 1 };
 }
 
 /**
@@ -67,6 +67,7 @@ export async function groupErrors(prisma: PrismaClient, job: GroupErrorsJob): Pr
 
   try {
     await prisma.$transaction(async (tx) => {
+      const alerts: NewAlert[] = [];
       for (const [code, items] of groups) {
         const group = await findGroup(tx, projectId, code, items[0]!.error, receivedAt);
         if (!group) continue;
@@ -83,16 +84,23 @@ export async function groupErrors(prisma: PrismaClient, job: GroupErrorsJob): Pr
         });
         if (count === 0) continue;
 
-        // One statement, because other jobs wait for this row until the transaction ends.
-        // - Jobs can finish in another order than they arrived, so the latest time wins.
-        // - A resolved error that happens again is open again. An ignored one stays ignored.
+        // A resolved error that happens again is open again. An ignored one stays ignored. Of several
+        // jobs at the same moment, only one makes this change, and only that one creates an alert.
+        const { count: returned } = await tx.errorGroup.updateMany({
+          where: { id: group.id, status: 'resolved' },
+          data: { status: 'open' },
+        });
+        if (group.isNew) alerts.push({ groupId: group.id, reason: 'new' });
+        else if (returned > 0) alerts.push({ groupId: group.id, reason: 'returned' });
+
+        // Jobs can finish in another order than they arrived, so the latest time wins.
         await tx.$executeRaw`
           UPDATE error_groups
           SET count = count + ${count},
-              last_seen_at = GREATEST(last_seen_at, ${receivedAt}),
-              status = CASE WHEN status = 'resolved' THEN 'open' ELSE status END
+              last_seen_at = GREATEST(last_seen_at, ${receivedAt})
           WHERE id = ${group.id}::uuid`;
       }
+      await createAlerts(tx, job, alerts);
     });
   } catch (error) {
     // The recording or its project was deleted while the job was waiting. Nothing is left to do.

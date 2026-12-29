@@ -9,6 +9,7 @@ export type Event = IngestBatch['events'][number];
 
 /** A user with a project, logged in to the dashboard in the test's page. */
 export interface Account {
+  email: string;
   projectId: string;
   publicKey: string;
   /** Sends made-up batches as a new recording, in the given order, and returns its id. */
@@ -46,6 +47,22 @@ export async function logIn(page: Page): Promise<string> {
   return accessToken;
 }
 
+const mailUrl = 'http://localhost:8025/api/v1';
+const searchUrl = (email: string) =>
+  `${mailUrl}/search?query=${encodeURIComponent(`to:"${email}"`)}`;
+
+/** The emails that arrived for this address, as Mailpit caught them. */
+export async function inbox(email: string): Promise<{ subject: string; html: string }[]> {
+  const found = (await (await fetch(searchUrl(email))).json()) as { messages: { ID: string }[] };
+  return Promise.all(
+    found.messages.map(async ({ ID }) => {
+      const reply = await fetch(`${mailUrl}/message/${ID}`);
+      const { Subject, HTML } = (await reply.json()) as { Subject: string; HTML: string };
+      return { subject: Subject, html: HTML };
+    }),
+  );
+}
+
 export const test = base.extend<{ account: Account; pageErrors: string[] }>({
   pageErrors: async ({ page }, use) => {
     const errors: string[] = [];
@@ -59,7 +76,9 @@ export const test = base.extend<{ account: Account; pageErrors: string[] }>({
     );
     await call(`/api/projects/${created.id}`, token, 'PATCH', { allowedOrigins: [shopUrl] });
 
+    const { email } = created.members[0]!;
     await use({
+      email,
       projectId: created.id,
       publicKey: created.publicKey,
       async send(batches) {
@@ -84,6 +103,8 @@ export const test = base.extend<{ account: Account; pageErrors: string[] }>({
         return sessionId;
       },
     });
+    // Mailpit is shared with development, so only this account's emails are removed.
+    await fetch(searchUrl(email), { method: 'DELETE' });
   },
 });
 

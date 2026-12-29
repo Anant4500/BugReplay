@@ -1,6 +1,8 @@
 import { createPrismaClient } from '@bugreplay/db';
 import { describeError } from '@bugreplay/shared';
 import { Redis } from 'ioredis';
+import { createAlertQueue, createAlertsWorker } from './alerts/alerts.worker.ts';
+import { createMailer } from './alerts/mailer.ts';
 import { loadWorkerEnv } from './env.ts';
 import { createErrorsWorker } from './errors/errors.worker.ts';
 import { createSystemWorker } from './system.worker.ts';
@@ -9,7 +11,13 @@ const env = loadWorkerEnv();
 const prisma = createPrismaClient(env.DATABASE_URL);
 // BullMQ workers wait on Redis for long periods, so commands must never give up.
 const connection = new Redis(env.REDIS_URL, { maxRetriesPerRequest: null });
-const workers = [createSystemWorker(connection), createErrorsWorker(connection, prisma)];
+const mailer = createMailer(env.SMTP_URL, env.MAIL_FROM);
+const alertQueue = createAlertQueue(connection);
+const workers = [
+  createSystemWorker(connection),
+  createErrorsWorker(connection, prisma, alertQueue.queueAlert),
+  createAlertsWorker(connection, { prisma, mailer, dashboardUrl: env.WEB_ORIGIN }),
+];
 
 for (const worker of workers) {
   // This also reports Redis connection errors.
@@ -28,6 +36,8 @@ async function shutdown() {
   stopping = true;
   // close() lets the current jobs finish.
   await Promise.allSettled(workers.map((worker) => worker.close()));
+  await alertQueue.close().catch(() => {});
+  mailer.close();
   connection.disconnect();
   await prisma.$disconnect();
   process.exit(0);

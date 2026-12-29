@@ -16,8 +16,9 @@ model User {
   passwordHash String   @map("password_hash")
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  refreshTokens RefreshToken[]
-  memberships   Member[]
+  refreshTokens   RefreshToken[]
+  memberships     Member[]
+  alertDeliveries AlertDelivery[]
 
   @@map("users")
 }
@@ -48,7 +49,7 @@ model Session {
   browser    String
 
   // Restrict: the recordings in S3 must be deleted before their project (M10).
-  project Project @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  project Project      @relation(fields: [projectId], references: [id], onDelete: Restrict)
   chunks  Chunk[]
   errors  ErrorEvent[]
 
@@ -79,10 +80,12 @@ enum MemberRole {
 
 /// Who may open a project. The migration adds a partial unique index: one owner per project.
 model Member {
-  projectId String     @map("project_id") @db.Uuid
-  userId    String     @map("user_id") @db.Uuid
-  role      MemberRole
-  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  projectId   String     @map("project_id") @db.Uuid
+  userId      String     @map("user_id") @db.Uuid
+  role        MemberRole
+  /// Whether this person gets an email about new errors. Owners start with it switched on.
+  emailAlerts Boolean    @default(false) @map("email_alerts")
+  createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
 
   project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
   // Restrict: deleting an owner's account must not leave a project that nobody controls.
@@ -131,6 +134,7 @@ model ErrorGroup {
 
   project Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
   events  ErrorEvent[]
+  alerts  Alert[]
 
   @@unique([projectId, fingerprint])
   // For the list of errors: the latest first, with the id to break ties.
@@ -156,4 +160,43 @@ model ErrorEvent {
   @@id([sessionId, seq, position])
   @@index([groupId, receivedAt(sort: Desc)])
   @@map("error_events")
+}
+
+enum AlertReason {
+  new
+  returned
+
+  @@map("alert_reason")
+}
+
+/// An email that has to be sent about an error. Saved together with the error that caused it.
+model Alert {
+  id         String      @id @default(uuid(7)) @db.Uuid
+  groupId    String      @map("group_id") @db.Uuid
+  reason     AlertReason
+  /// The batch that caused it. If its job runs again, it finds the alerts that still wait.
+  sessionId  String      @map("session_id") @db.Uuid
+  seq        Int
+  createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  finishedAt DateTime?   @map("finished_at") @db.Timestamptz(3)
+
+  group      ErrorGroup      @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  deliveries AlertDelivery[]
+
+  @@index([groupId, createdAt])
+  @@index([sessionId, seq])
+  @@map("alerts")
+}
+
+/// One email that the mail server accepted.
+model AlertDelivery {
+  alertId String   @map("alert_id") @db.Uuid
+  userId  String   @map("user_id") @db.Uuid
+  sentAt  DateTime @default(now()) @map("sent_at") @db.Timestamptz(3)
+
+  alert Alert @relation(fields: [alertId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([alertId, userId])
+  @@map("alert_deliveries")
 }

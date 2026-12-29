@@ -35,12 +35,13 @@ One row is one login on one device.
 
 ## project_members
 
-| Column       | Notes                                                                |
-| ------------ | -------------------------------------------------------------------- |
-| `project_id` | First half of the primary key. Deleting a project deletes these rows |
-| `user_id`    | Second half of the primary key, and indexed for "my projects"        |
-| `role`       | `owner` or `member`                                                  |
-| `created_at` |                                                                      |
+| Column         | Notes                                                                |
+| -------------- | -------------------------------------------------------------------- |
+| `project_id`   | First half of the primary key. Deleting a project deletes these rows |
+| `user_id`      | Second half of the primary key, and indexed for "my projects"        |
+| `role`         | `owner` or `member`                                                  |
+| `email_alerts` | Whether this person gets emails about errors. On for new owners      |
+| `created_at`   |                                                                      |
 
 A partial unique index, `project_members_one_owner_idx`, allows one `owner` per project. Prisma's schema
 cannot describe it, so it is written by hand in the migration. A user who is in a project cannot be
@@ -95,6 +96,22 @@ One row is one time that an error happened.
 | `group_id`                      |                                                           |
 | `occurred_at`                   | The visitor's clock, to find the moment in the recording  |
 | `received_at`                   | The server's clock, for sorting                           |
+
+## alerts
+
+One row is one email text that has to be sent about an error.
+
+| Column              | Notes                                                                    |
+| ------------------- | ------------------------------------------------------------------------ |
+| `group_id`          | The error. Deleting it deletes its alerts                                |
+| `reason`            | `new` or `returned`                                                      |
+| `session_id`, `seq` | The batch that caused it, so a repeated job finds alerts that still wait |
+| `created_at`        | Also used for the limit per hour                                         |
+| `finished_at`       | Empty until everyone has got the email                                   |
+
+## alert_deliveries
+
+One row is one email that the mail server accepted. The primary key is `alert_id` and `user_id`.
 
 ## Files in S3
 
