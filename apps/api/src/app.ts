@@ -20,9 +20,12 @@ import { createIngestService } from './modules/ingest/ingest.service.ts';
 import { createProjectAccess } from './modules/projects/project-access.ts';
 import { projectsRouter } from './modules/projects/projects.route.ts';
 import { createProjectsService } from './modules/projects/projects.service.ts';
+import { createRecordingReader } from './modules/sessions/recording-reader.ts';
 import { createSaveBatch } from './modules/sessions/save-batch.ts';
 import { sessionsRouter } from './modules/sessions/sessions.route.ts';
 import { createSessionsService } from './modules/sessions/sessions.service.ts';
+import { shareRouter } from './modules/share/share.route.ts';
+import { createShareService } from './modules/share/share.service.ts';
 
 export interface AppOptions {
   webOrigin: string;
@@ -47,7 +50,9 @@ export function createApp(options: AppOptions): Express {
   const authService = createAuthService({ prisma, accessTokens, bcryptCost });
   const access = createProjectAccess(prisma);
   const projectsService = createProjectsService(prisma, access);
-  const sessionsService = createSessionsService(prisma, storage, access);
+  const reader = createRecordingReader(prisma, storage);
+  const sessionsService = createSessionsService(prisma, access, reader);
+  const shareService = createShareService(prisma, access, reader);
 
   const app = express();
   app.use(helmet());
@@ -80,6 +85,7 @@ export function createApp(options: AppOptions): Express {
     projectsRouter({ service: projectsService, accessTokens, limiterStore }),
   );
   app.use('/api', sessionsRouter(sessionsService, accessTokens));
+  app.use('/api', shareRouter({ service: shareService, accessTokens, limiterStore }));
   app.use('/api', errorsRouter(createErrorsService(prisma, access), accessTokens));
 
   app.use((_req, res) => {

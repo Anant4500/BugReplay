@@ -5,7 +5,7 @@ See what the user did before the bug, and play it back like a video.
 A developer adds a small script to their website. When something breaks, they open a dashboard,
 replay the session and see the clicks, console errors and failed requests.
 
-**Status:** in development. Websites can be recorded, and the recordings can be watched with their console messages and requests. The same error is grouped into one entry, and an email tells you about a new one. Sharing is not built yet.
+**Status:** in development. Websites can be recorded, and the recordings can be watched with their console messages and requests. The same error is grouped into one entry, and an email tells you about a new one. A link shows one recording to someone without an account. Deleting old recordings is not built yet.
 See [progress](docs/PROGRESS.md).
 
 ## Run it locally

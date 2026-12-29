@@ -1,11 +1,11 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { lazy, Suspense, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { Navigate, Outlet, Route, Routes } from 'react-router';
-import { AppShell } from './components/AppShell.tsx';
+import { AppShell, PublicShell } from './components/AppShell.tsx';
 import { Button } from './components/Button.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import { createQueryClient } from './lib/query-client.ts';
-import { restoreSession, useSession } from './lib/session.ts';
+import { restoreSession, startSession, useSession } from './lib/session.ts';
 import { AuthPage } from './pages/AuthPage.tsx';
 import { ErrorPage } from './pages/ErrorPage.tsx';
 import { ErrorsPage } from './pages/ErrorsPage.tsx';
@@ -17,10 +17,21 @@ import { StatusPage } from './pages/StatusPage.tsx';
 
 /** Loaded only when someone opens a recording, because the replay engine is large. */
 const RecordingPage = lazy(() => import('./pages/RecordingPage.tsx'));
+const SharedRecordingPage = lazy(() => import('./pages/SharedRecordingPage.tsx'));
+
+function RecordingBoundary({ children }: { children: ReactNode }) {
+  return (
+    <ErrorBoundary message="This recording cannot be shown. Reload the page to try again.">
+      <Suspense fallback={<p role="status">Loading recording…</p>}>{children}</Suspense>
+    </ErrorBoundary>
+  );
+}
 
 /** Shows its pages only to the right visitors. The API makes the real access decision. */
 function SessionGate({ allow }: { allow: 'signed-in' | 'signed-out' }) {
   const { status } = useSession();
+  // Here and not when the app starts, so a shared recording never tries to log anyone in.
+  useEffect(startSession, []);
   if (status === allow) return <Outlet />;
   if (status === 'signed-in') return <Navigate to="/" replace />;
   if (status === 'signed-out') return <Navigate to="/login" replace />;
@@ -69,11 +80,9 @@ export function App() {
             <Route
               path="recordings/:id"
               element={
-                <ErrorBoundary message="This recording cannot be shown. Reload the page to try again.">
-                  <Suspense fallback={<p role="status">Loading recording…</p>}>
-                    <RecordingPage />
-                  </Suspense>
-                </ErrorBoundary>
+                <RecordingBoundary>
+                  <RecordingPage />
+                </RecordingBoundary>
               }
             />
           </Route>
@@ -82,6 +91,16 @@ export function App() {
           {/* The keys give each form its own state when switching between them. */}
           <Route path="login" element={<AuthPage key="login" mode="login" />} />
           <Route path="register" element={<AuthPage key="register" mode="register" />} />
+        </Route>
+        <Route element={<PublicShell />}>
+          <Route
+            path="shared"
+            element={
+              <RecordingBoundary>
+                <SharedRecordingPage />
+              </RecordingBoundary>
+            }
+          />
         </Route>
         <Route path="status" element={<StatusPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />

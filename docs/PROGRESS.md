@@ -20,10 +20,11 @@
   moment in the replay
 - **M8 Alerts:** one email for each new error and for a resolved one that returns, with retries, a limit per hour and
   a switch for each member
+- **M9 Sharing:** links that show one recording to people without an account, with an end date and a way to stop them
 
 ## Next
 
-- **M9 Sharing:** links that show one recording to people without an account
+- **M10 Privacy:** deleting recordings and projects, and a cleanup of old data
 
 ## Open points
 
@@ -31,6 +32,7 @@
 - Recordings are kept until the cleanup in M10. Files without a row also wait for it.
 - The SDK has no published build yet. That and npm belong to M12.
 - Projects cannot be deleted yet. That must also delete recordings from S3, so it belongs to M10.
+- Links that ended stay in `shares` until the cleanup job in M10.
 - Expired logins stay in `refresh_tokens` until the cleanup job in M10.
 - Emails go to Mailpit until a mail provider is chosen in M12.
 - Set Express's `trust proxy` in M12, or rate limits will treat all users as one.

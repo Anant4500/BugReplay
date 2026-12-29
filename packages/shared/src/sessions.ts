@@ -9,7 +9,11 @@ export const sessionSummarySchema = z.object({
   browser: z.string(),
 });
 
-export const sessionDetailSchema = sessionSummarySchema.extend({ projectId: z.uuid() });
+export const sessionDetailSchema = sessionSummarySchema.extend({
+  projectId: z.uuid(),
+  /** The recording's link for people without an account, or null if none works. */
+  share: z.object({ expiresAt: z.iso.datetime() }).nullable(),
+});
 
 export const sessionListSchema = z.object({
   sessions: z.array(sessionSummarySchema),

@@ -2,6 +2,7 @@ import type { PrismaClient } from '@bugreplay/db';
 import type { Role } from '@bugreplay/shared';
 import { z } from 'zod';
 import { AppError } from '../../lib/app-error.ts';
+import { hashShareToken } from '../share/share-token.ts';
 
 export type ProjectAccess = ReturnType<typeof createProjectAccess>;
 
@@ -24,15 +25,28 @@ export function createProjectAccess(prisma: PrismaClient) {
 
   return {
     requireMember,
-    /** For recordings that are opened by their own id. */
-    async requireSessionMember(userId: string, sessionId: string): Promise<void> {
+    /** For recordings that are opened by their own id. Returns the id of their project. */
+    async requireSessionMember(userId: string, sessionId: string): Promise<string> {
       const session = z.uuid().safeParse(sessionId).success
         ? await prisma.session.findFirst({
             where: { id: sessionId, project: { members: { some: { userId } } } },
-            select: { id: true },
+            select: { projectId: true },
           })
         : null;
       if (!session) throw new AppError('not_found', 'Recording not found');
+      return session.projectId;
+    },
+    /** For people without an account. The secret of a link opens exactly one recording. */
+    async requireShare(token: string): Promise<{ sessionId: string; expiresAt: Date }> {
+      const share = await prisma.share.findUnique({
+        where: { tokenHash: hashShareToken(token) },
+        select: { sessionId: true, expiresAt: true },
+      });
+      // The same answer for every reason, so nobody learns that a link existed.
+      if (!share || share.expiresAt <= new Date()) {
+        throw new AppError('not_found', 'This link no longer works');
+      }
+      return share;
     },
     /** For errors that are opened by their own id. */
     async requireErrorMember(userId: string, errorId: string): Promise<void> {

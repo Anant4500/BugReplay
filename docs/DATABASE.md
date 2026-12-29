@@ -113,6 +113,17 @@ One row is one email text that has to be sent about an error.
 
 One row is one email that the mail server accepted. The primary key is `alert_id` and `user_id`.
 
+## shares
+
+One row is a link that shows one recording to people without an account.
+
+| Column                        | Notes                                                               |
+| ----------------------------- | ------------------------------------------------------------------- |
+| `session_id`                  | Primary key, so a recording has one link at most                    |
+| `project_id`, `created_by_id` | The creator's membership. If it ends, the database deletes the link |
+| `token_hash`                  | SHA-256 of the secret, unique. The secret itself is never saved     |
+| `expires_at`                  | Checked for every request. Old rows wait for the cleanup in M10     |
+
 ## Files in S3
 
 `projects/<project id>/sessions/<session id>/<seq>.json.gz`

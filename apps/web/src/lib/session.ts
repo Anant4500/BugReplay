@@ -76,7 +76,11 @@ export function refreshSession(): Promise<string | null> {
   return refreshing;
 }
 
-/** Called once when the page opens: the cookie may still hold a login. */
+/** Looks once whether the cookie still holds a login. Public pages never call it. */
+export function startSession(): void {
+  if (session.status === 'loading' && !refreshing) restoreSession();
+}
+
 export function restoreSession(): void {
   setSession({ status: 'loading' }, null);
   refreshSession().catch(() => {

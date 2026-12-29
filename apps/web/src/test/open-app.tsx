@@ -76,8 +76,6 @@ export function setUpFakeApi(): void {
 
 export async function openPage(path: string): Promise<void> {
   const { App } = await import('../App.tsx');
-  const { restoreSession } = await import('../lib/session.ts');
-  restoreSession();
   render(
     <MemoryRouter initialEntries={[path]}>
       <App />

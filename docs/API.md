@@ -112,6 +112,18 @@ Every member can use these routes. Everyone else gets a 404.
 The list accepts `status` (`open`, `resolved` or `ignored`) and `cursor`. The change takes
 `{ "status": "resolved" }`.
 
+## Sharing
+
+| Method and path                  | Who                | Success                                                |
+| -------------------------------- | ------------------ | ------------------------------------------------------ |
+| `POST /api/sessions/:id/share`   | Every member       | 201 with the secret, once. It replaces an earlier link |
+| `DELETE /api/sessions/:id/share` | Every member       | 204, also if there was no link                         |
+| `GET /api/shared`                | Anyone with a link | 200 with the recording's details                       |
+| `GET /api/shared/chunks`         | Anyone with a link | 200 with download links, like for members              |
+
+Creating takes `{ "days": 7 }` with 1, 7 or 30. The last two routes need the header
+`Authorization: Share <secret>`. A link that ended, was stopped or never existed gets the same 404.
+
 ## Ingest
 
 `POST /ingest/v1/batch` receives recordings from the SDK. See [INGEST.md](INGEST.md).

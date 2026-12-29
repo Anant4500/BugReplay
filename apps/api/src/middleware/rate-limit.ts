@@ -85,6 +85,11 @@ export function createIngestLimiters(
   };
 }
 
+/** Opening a shared recording takes a few requests, and an office can share one address. */
+export function createShareLimiter(store: LimiterStore) {
+  return createLimiter(store, 'shared', { windowMs: 15 * MINUTE, limit: 300 });
+}
+
 /** Adding members tells the owner whether an email has an account, so it must not be endless. */
 export function createMemberLimiter(store: LimiterStore) {
   return createLimiter(store, 'add-member', {

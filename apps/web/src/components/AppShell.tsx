@@ -11,6 +11,23 @@ async function fetchMe() {
   return userSchema.parse(data);
 }
 
+/** The frame around pages for people without an account. It has no links into the dashboard. */
+export function PublicShell() {
+  return (
+    <div className="min-h-screen text-slate-900">
+      <header className="border-b border-slate-200">
+        <p className="mx-auto max-w-7xl px-6 py-5">
+          <span className="font-semibold">BugReplay</span>
+          <span className="ml-3 text-sm text-slate-600">Shared recording</span>
+        </p>
+      </header>
+      <main className="mx-auto max-w-7xl px-6 py-10">
+        <Outlet />
+      </main>
+    </div>
+  );
+}
+
 /** The header around every page that needs a login. */
 export function AppShell({ wide = false }: { wide?: boolean }) {
   const width = wide ? 'max-w-7xl' : 'max-w-3xl';

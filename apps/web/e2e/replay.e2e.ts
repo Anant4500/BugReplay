@@ -385,8 +385,7 @@ test('everything works with the keyboard, and it never enters the recorded page'
     );
   }
   expect(visited.join()).not.toMatch(/IFRAME|Trap/);
-  expect(visited[0]).toBe('Position');
-  expect(visited[1]).toBe('BUTTONPlay');
+  expect(visited.slice(0, 3)).toEqual(['BUTTONShare', 'Position', 'BUTTONPlay']);
 
   await position(page).focus();
   await page.keyboard.press('ArrowRight');
@@ -442,4 +441,51 @@ test('a stranger cannot open a recording', async ({ page, account, browser }) =>
   await expect(stranger.getByRole('heading', { name: 'Recording not found' })).toBeVisible();
   await context.close();
   await openRecording(page, id);
+});
+
+test('T12: someone without an account watches a shared recording until it is stopped', async ({
+  page,
+  account,
+  browser,
+}) => {
+  const id = await account.send([
+    { events: pageAt(START, ['First']) },
+    { events: [...pageAt(START + 5000, ['Second']), consoleMessage(START + 9000, 'warn', 'low')] },
+  ]);
+  await openRecording(page, id);
+  await page.getByRole('button', { name: 'Share' }).click();
+  await page.getByRole('button', { name: 'Create link' }).click();
+  const link = await page.getByLabel('Link', { exact: true }).inputValue();
+  const secret = link.split('#')[1]!;
+  expect(secret).toHaveLength(43);
+
+  const context = await browser.newContext();
+  const visitor = await context.newPage();
+  const requests: string[] = [];
+  context.on('request', (request) => requests.push(request.url()));
+  await visitor.goto(link);
+  await expect(recorded(visitor).locator('body')).toHaveText('First');
+  await expect(visitor.getByRole('region', { name: 'Console and network' })).toContainText('low');
+  await position(visitor).press('End');
+  await expect(recorded(visitor).locator('body')).toHaveText('Second');
+
+  // Nothing leads into the dashboard, no login is tried, and no address contains the secret.
+  await expect(visitor.getByRole('link')).toHaveCount(0);
+  await expect(visitor.getByRole('button', { name: 'Share' })).toHaveCount(0);
+  expect(requests.some((url) => url.startsWith(`${apiUrl}/api/shared`))).toBe(true);
+  expect(requests.filter((url) => url.includes('/auth/'))).toEqual([]);
+  expect(requests.filter((url) => url.includes(secret))).toEqual([]);
+
+  // A link to a moment works for visitors too.
+  await visitor.goto('about:blank');
+  await visitor.goto(link.replace('#', '?t=6#'));
+  await expect(recorded(visitor).locator('body')).toHaveText('Second');
+  expect(await seconds(visitor)).toBeGreaterThanOrEqual(6);
+
+  await page.getByRole('button', { name: 'Stop sharing' }).click();
+  await page.getByRole('button', { name: 'Stop sharing now' }).click();
+  await expect(page.getByRole('button', { name: 'Create link' })).toBeVisible();
+  await visitor.reload();
+  await expect(visitor.getByRole('heading', { name: 'This link no longer works' })).toBeVisible();
+  await context.close();
 });

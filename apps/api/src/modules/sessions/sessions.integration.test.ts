@@ -15,7 +15,8 @@ import { createApp } from '../../app.ts';
 import { loadApiEnv } from '../../env.ts';
 import { createStorage, type ChunkStorage } from '../../lib/storage.ts';
 import { createAccessTokens } from '../auth/access-token.ts';
-import { CHUNKS_PER_PAGE, SESSIONS_PER_PAGE } from './sessions.service.ts';
+import { CHUNKS_PER_PAGE } from './recording-reader.ts';
+import { SESSIONS_PER_PAGE } from './sessions.service.ts';
 
 const env = loadApiEnv();
 const prisma = createPrismaClient(env.DATABASE_URL);
@@ -153,7 +154,11 @@ test('a batch is saved, listed and downloaded exactly as it was sent', async () 
   expect(Math.abs(Date.now() - Date.parse(sessions[0]!.startedAt))).toBeLessThan(10_000);
 
   const details = await owner.get(`/sessions/${compressed.sessionId}`);
-  expect(sessionDetailSchema.parse(details.body)).toEqual({ ...sessions[0], projectId: id });
+  expect(sessionDetailSchema.parse(details.body)).toEqual({
+    ...sessions[0],
+    projectId: id,
+    share: null,
+  });
 
   const { chunks, nextAfter } = await listChunks(owner, compressed.sessionId);
   expect(nextAfter).toBeNull();

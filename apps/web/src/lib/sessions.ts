@@ -36,3 +36,5 @@ export function formatLength(startedAt: string, lastSeenAt: string): string {
   if (minutes === 0) return `${seconds} s`;
   return seconds % 60 === 0 ? `${minutes} min` : `${minutes} min ${seconds % 60} s`;
 }
+
+export const recordingKey = (id: string) => ['recordings', id];

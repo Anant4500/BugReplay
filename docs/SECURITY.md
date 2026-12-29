@@ -78,7 +78,21 @@ The project key is public by design. Allowed origins, limits and quotas protect 
 | Very large recordings                      | At most 200 MB is loaded, and the panels show 1,000 rows |
 | The recorded website learns our addresses  | Images are requested without a referrer                  |
 
+## Sharing
+
+| Threat                                 | Protection                                                        |
+| -------------------------------------- | ----------------------------------------------------------------- |
+| Guessing a link                        | 32 random bytes, and a limit on requests                          |
+| A stolen database                      | It contains only hashes, which open nothing                       |
+| The secret in a log                    | It is never part of an address, and the API does not log headers  |
+| Reaching more than one recording       | The secret works on two routes and leads to exactly one recording |
+| A former member keeps access by a link | Their links are deleted with their membership                     |
+
 ## Known limits
+
+- After a link is stopped, files that were already requested can be downloaded for up to five minutes, and what a
+  browser has loaded stays there.
+- Whoever gets a link can pass it on. Only an end date and "Stop sharing" limit that.
 
 - Images and fonts load from the recorded website, which can see the request and may no longer have them.
 

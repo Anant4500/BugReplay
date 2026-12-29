@@ -1,5 +1,4 @@
 import { chunkListSchema, ingestBatchSchema } from '@bugreplay/shared';
-import { api } from './api.ts';
 import { buildRecording, type NumberedBatch, type Recording } from './recording.ts';
 
 /** More would risk that the browser closes the tab. */
@@ -10,6 +9,9 @@ export interface LoadedRecording extends Recording {
   /** True if the recording was too large and only its first part was loaded. */
   isCutOff: boolean;
 }
+
+/** Asks the API for the next part of the list. Members and people with a link use different routes. */
+export type GetChunks = (params: { after?: number }, signal: AbortSignal) => Promise<unknown>;
 
 interface LoadOptions {
   signal: AbortSignal;
@@ -42,7 +44,7 @@ async function downloadBatch(
 
 /** Downloads all parts of a recording and prepares them for the player. */
 export async function loadRecording(
-  sessionId: string,
+  getChunks: GetChunks,
   { signal, onProgress, maxBytes = MAX_UNZIPPED_BYTES }: LoadOptions,
 ): Promise<LoadedRecording> {
   const batches: NumberedBatch[] = [];
@@ -51,11 +53,7 @@ export async function loadRecording(
   let expiredAt: number | null = null;
 
   while (after !== null) {
-    const { data } = await api.get<unknown>(`/api/sessions/${sessionId}/chunks`, {
-      params: after >= 0 ? { after } : {},
-      signal,
-    });
-    const page = chunkListSchema.parse(data);
+    const page = chunkListSchema.parse(await getChunks(after >= 0 ? { after } : {}, signal));
     after = page.nextAfter;
 
     for (let index = 0; index < page.chunks.length; index += DOWNLOADS_AT_ONCE) {

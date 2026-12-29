@@ -204,3 +204,20 @@ follows in M12 and changes only `SMTP_URL` and `MAIL_FROM`.
 
 **`SMTP_URL` uses `127.0.0.1` and not `localhost`.** Nodemailer asks the DNS server for every name, also for
 `localhost`. When an answer got lost, sending failed after 5 seconds. With a real mail server, the retries cover this.
+
+## M9: Sharing links
+
+**Only a hash of the secret is saved.** A stolen database opens no links. The price: a link is shown once, and a lost one
+must be replaced.
+
+**The secret stands after the "#" and travels in a header.** This differs from the handbook's `/api/shared/:token`.
+Addresses are written to logs, and the part after "#" is never sent to a server.
+
+**One link per recording.** The recording's id is the primary key, so it is always clear what is shared.
+
+**A link belongs to the membership of its creator.** When someone leaves the project, the database deletes their links.
+
+**A row and not a signed token (JWT).** A link must stop at once, and a signed token stays valid until its end.
+
+**The link's secret is accepted by two routes only.** It is not a login with fewer rights, where one forgotten check would
+be a leak.
