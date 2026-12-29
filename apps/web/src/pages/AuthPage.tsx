@@ -11,6 +11,7 @@ import { Field } from '../components/Field.tsx';
 import { Logo } from '../components/Logo.tsx';
 import { StripChart } from '../components/StripChart.tsx';
 import { authApi, toErrorResponse } from '../lib/api.ts';
+import { isRegistrationOpen } from '../lib/config.ts';
 import { exampleVisit } from '../lib/example-visits.ts';
 import { signedIn } from '../lib/session.ts';
 
@@ -114,12 +115,14 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
             </Button>
           </form>
 
-          <p className="mt-6 text-soft">
-            {text.other.text}{' '}
-            <Link to={text.other.to} className="font-medium text-ink underline">
-              {text.other.link}
-            </Link>
-          </p>
+          {(isRegistrationOpen || mode === 'register') && (
+            <p className="mt-6 text-soft">
+              {text.other.text}{' '}
+              <Link to={text.other.to} className="font-medium text-ink underline">
+                {text.other.link}
+              </Link>
+            </p>
+          )}
         </div>
       </main>
       {/* The strip of an invented visit, only to look at. */}

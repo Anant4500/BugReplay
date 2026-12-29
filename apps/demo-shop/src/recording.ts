@@ -1,7 +1,7 @@
 import type { BugReplay } from 'bugreplay-sdk';
 import { useSyncExternalStore } from 'react';
+import { config } from './config.ts';
 
-const { PROJECT_KEY, API_URL, DASHBOARD_URL } = import.meta.env;
 const STORAGE_KEY = 'harbour-visit';
 
 interface Visit {
@@ -37,10 +37,13 @@ function change(changes: Partial<Visit>): void {
 
 /** The SDK is not even downloaded before the visitor agreed. */
 async function record(): Promise<void> {
-  if (!PROJECT_KEY || !API_URL) return;
+  if (!config.projectKey || !config.apiUrl) return;
   try {
     const { init } = await import('bugreplay-sdk');
-    bugReplay = init({ projectKey: PROJECT_KEY, endpoint: `${API_URL}/ingest/v1/batch` });
+    bugReplay = init({
+      projectKey: config.projectKey,
+      endpoint: `${config.apiUrl}/ingest/v1/batch`,
+    });
   } catch {
     // The shop must work without it.
   }
@@ -74,7 +77,7 @@ export async function watchReplay(): Promise<boolean> {
   // The id stands after the "#", because whoever knows it can watch this visit. Browsers never send
   // that part to a server.
   const at = visit.bugAt ? `?at=${visit.bugAt}` : '';
-  window.location.assign(`${DASHBOARD_URL}/demo${at}#${sessionId}`);
+  window.location.assign(`${config.dashboardUrl}/demo${at}#${sessionId}`);
   return true;
 }
 

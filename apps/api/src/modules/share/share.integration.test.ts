@@ -105,7 +105,7 @@ async function newToken(user: TestUser, sessionId: string, days = 7): Promise<st
   return newShareSchema.parse(reply.body).token;
 }
 
-beforeAll(() => storage.prepareBucket(env.WEB_ORIGIN));
+beforeAll(() => storage.prepareBucket(env.WEB_ORIGIN, 16));
 afterEach(() => {
   vi.restoreAllMocks();
 });

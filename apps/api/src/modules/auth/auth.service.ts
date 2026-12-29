@@ -12,6 +12,7 @@ interface AuthServiceOptions {
   accessTokens: AccessTokens;
   /** Each step up doubles the time for one hash. */
   bcryptCost: number;
+  registrationEmails?: string[] | undefined;
 }
 
 export interface Login {
@@ -25,7 +26,8 @@ const userFields = { id: true, email: true } as const;
 
 const notLoggedIn = () => new AppError('not_authenticated', 'Please log in');
 
-export function createAuthService({ prisma, accessTokens, bcryptCost }: AuthServiceOptions) {
+export function createAuthService(options: AuthServiceOptions) {
+  const { prisma, accessTokens, bcryptCost, registrationEmails } = options;
   const refreshTokens = createRefreshTokens(prisma);
   // Compared when the email is unknown, so that answer takes as long as a wrong password.
   const dummyHash = bcrypt.hashSync(randomUUID(), bcryptCost);
@@ -37,6 +39,9 @@ export function createAuthService({ prisma, accessTokens, bcryptCost }: AuthServ
 
   return {
     async register({ email, password }: Credentials): Promise<Login> {
+      if (registrationEmails && !registrationEmails.includes(email)) {
+        throw new AppError('registration_closed', 'New accounts are by invitation only');
+      }
       const passwordHash = await bcrypt.hash(password, bcryptCost);
       let user: User;
       try {

@@ -7,6 +7,7 @@ import {
   HeadObjectCommand,
   ListObjectsV2Command,
   PutBucketCorsCommand,
+  PutBucketLifecycleConfigurationCommand,
   PutObjectCommand,
   S3Client,
   S3ServiceException,
@@ -28,22 +29,26 @@ const hasStatus = (error: unknown, status: number) =>
 
 export function createStorage(env: StorageEnv) {
   const Bucket = env.S3_BUCKET;
-  const client = new S3Client({
-    region: env.S3_REGION,
-    // The SDK in the browser waits 20 seconds for our answer, so S3 gets less than that.
-    maxAttempts: 2,
-    requestHandler: { connectionTimeout: 2000, requestTimeout: 6000 },
-    // Local servers use http://host/bucket instead of AWS's http://bucket.host.
-    ...(env.S3_ENDPOINT && { endpoint: env.S3_ENDPOINT, forcePathStyle: true }),
-    // With no keys, the AWS SDK finds credentials itself, such as an attached role.
-    ...(env.S3_ACCESS_KEY_ID &&
-      env.S3_SECRET_ACCESS_KEY && {
-        credentials: {
-          accessKeyId: env.S3_ACCESS_KEY_ID,
-          secretAccessKey: env.S3_SECRET_ACCESS_KEY,
-        },
-      }),
-  });
+  const connect = (endpoint: string | undefined) =>
+    new S3Client({
+      region: env.S3_REGION,
+      // The SDK in the browser waits 20 seconds for our answer, so S3 gets less than that.
+      maxAttempts: 2,
+      requestHandler: { connectionTimeout: 2000, requestTimeout: 6000 },
+      // Local servers use http://host/bucket instead of AWS's http://bucket.host.
+      ...(endpoint && { endpoint, forcePathStyle: true }),
+      // With no keys, the AWS SDK finds credentials itself, such as an attached role.
+      ...(env.S3_ACCESS_KEY_ID &&
+        env.S3_SECRET_ACCESS_KEY && {
+          credentials: {
+            accessKeyId: env.S3_ACCESS_KEY_ID,
+            secretAccessKey: env.S3_SECRET_ACCESS_KEY,
+          },
+        }),
+    });
+  const client = connect(env.S3_ENDPOINT);
+  // A signature is only valid for the address that it was made for.
+  const publicClient = env.S3_PUBLIC_ENDPOINT ? connect(env.S3_PUBLIC_ENDPOINT) : client;
 
   /** Lists files in groups of up to 1,000, as S3 delivers them. */
   async function* listFiles(prefix: string): AsyncGenerator<StoredFile[]> {
@@ -114,12 +119,15 @@ export function createStorage(env: StorageEnv) {
       await client.send(new DeleteObjectCommand({ Bucket, Key: key }));
     },
     signedDownloadUrl(key: string, expiresInSeconds: number) {
-      return getSignedUrl(client, new GetObjectCommand({ Bucket, Key: key }), {
+      return getSignedUrl(publicClient, new GetObjectCommand({ Bucket, Key: key }), {
         expiresIn: expiresInSeconds,
       });
     },
-    /** Creates the bucket if needed and lets the dashboard read signed URLs. Local use only. */
-    async prepareBucket(webOrigin: string) {
+    /**
+     * Creates the bucket if needed, lets the dashboard read signed URLs, and tells the storage to delete old
+     * recordings itself. Our own cleanup deletes them earlier, so this rule matters only if that fails.
+     */
+    async prepareBucket(webOrigin: string, deleteAfterDays: number) {
       try {
         await client.send(new HeadBucketCommand({ Bucket }));
       } catch (error) {
@@ -137,9 +145,25 @@ export function createStorage(env: StorageEnv) {
           },
         }),
       );
+      await client.send(
+        new PutBucketLifecycleConfigurationCommand({
+          Bucket,
+          LifecycleConfiguration: {
+            Rules: [
+              {
+                ID: 'old-recordings',
+                Status: 'Enabled',
+                Filter: { Prefix: 'projects/' },
+                Expiration: { Days: deleteAfterDays },
+              },
+            ],
+          },
+        }),
+      );
     },
     close() {
       client.destroy();
+      publicClient.destroy();
     },
   };
 }

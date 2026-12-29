@@ -1,3 +1,4 @@
+import { writeFileSync } from 'node:fs';
 import { createPrismaClient } from '@bugreplay/db';
 import { describeError } from '@bugreplay/shared';
 import { createStorage } from '@bugreplay/storage';
@@ -33,6 +34,8 @@ for (const worker of workers) {
 }
 await Promise.all(workers.map((worker) => worker.waitUntilReady()));
 await scheduleCleanup(connection);
+// The worker opens no port, so Docker looks for this file to see whether it works.
+if (env.READY_FILE) writeFileSync(env.READY_FILE, '');
 console.log('Worker ready');
 
 let stopping = false;

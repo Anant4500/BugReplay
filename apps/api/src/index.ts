@@ -26,6 +26,8 @@ const app = createApp({
   queueErrors: errorQueue.queueErrors,
   queueDeletion: cleanupQueue.queueDeletion,
   demoProjectKey: env.DEMO_PROJECT_KEY,
+  registrationEmails: env.REGISTRATION_EMAILS,
+  trustProxyHops: env.TRUST_PROXY_HOPS,
   limiterStore: redisLimiterStore(redis),
   ingestUsage: createIngestUsage(redis),
   healthChecks: {

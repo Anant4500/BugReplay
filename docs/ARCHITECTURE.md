@@ -31,6 +31,8 @@ flowchart TD
 
 Packages export their TypeScript source directly, so there is no build step between them.
 
+Online, all parts run on one server behind Caddy. See [DEPLOYMENT.md](DEPLOYMENT.md).
+
 ## Layer rules
 
 | Layer   | Does                     | Must not                         |

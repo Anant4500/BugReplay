@@ -1,6 +1,7 @@
 import { useId, useState, type FormEvent, type ReactNode } from 'react';
 import { subscribe } from '../bugs/newsletter.ts';
 import { answer, dismissBug, reportBug, useVisit, watchReplay } from '../recording.ts';
+import { config } from '../config.ts';
 import { readCart } from '../shop.ts';
 
 /** Asks before anything is recorded. The shop can be used without an answer. */
@@ -121,7 +122,7 @@ export function Frame({ children }: { children: ReactNode }) {
         <Newsletter />
         <p>
           Nothing can be bought here, and nothing is ever charged.{' '}
-          <a href={import.meta.env.DASHBOARD_URL}>What is BugReplay?</a>
+          <a href={config.dashboardUrl}>What is BugReplay?</a>
         </p>
       </footer>
       {bugAt ? (

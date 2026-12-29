@@ -9,6 +9,7 @@ const statusByCode: Record<AppErrorCode, number> = {
   not_authenticated: 401,
   wrong_origin: 403,
   owner_only: 403,
+  registration_closed: 403,
   not_found: 404,
   user_not_found: 404,
   email_taken: 409,

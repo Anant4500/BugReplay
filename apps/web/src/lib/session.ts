@@ -1,8 +1,8 @@
 import { authResponseSchema, type AuthResponse, type User } from '@bugreplay/shared';
 import { useSyncExternalStore } from 'react';
+import { apiUrl } from './config.ts';
 
-export const apiUrl =
-  (import.meta.env.VITE_API_URL as string | undefined) ?? 'http://localhost:4000';
+export { apiUrl };
 
 export type Session =
   | { status: 'loading' }

@@ -1,10 +1,12 @@
 {
   "name": "bugreplay-sdk",
   "version": "0.1.0",
+  "description": "Records visits to your website, so you can watch what happened before an error",
   "private": true,
   "type": "module",
   "exports": "./src/index.ts",
   "scripts": {
+    "package": "tsx scripts/build-package.ts",
     "playground": "tsx playground/serve.ts",
     "size": "tsx playground/measure-size.ts",
     "test:e2e": "playwright test",

@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { GetBucketLifecycleConfigurationCommand, S3Client } from '@aws-sdk/client-s3';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { storageEnvSchema } from './env.ts';
 import { createStorage } from './storage.ts';
@@ -9,7 +10,7 @@ const storage = createStorage(env);
 const key = `test/${randomUUID()}.txt`;
 
 beforeAll(async () => {
-  await storage.prepareBucket(webOrigin);
+  await storage.prepareBucket(webOrigin, 16);
   await storage.putOnce(key, Buffer.from('hello replay'), 'text/plain');
 });
 afterAll(async () => {
@@ -80,3 +81,31 @@ test.each(['', '/', 'projects/', 'projects/1', 'test/'])(
     await expect(storage.removeAll(prefix)).rejects.toThrow('not the folder of a project');
   },
 );
+
+test('links for browsers use the public address, and work there', async () => {
+  // The same storage under another name, like behind a web server.
+  const both = createStorage({ ...env, S3_PUBLIC_ENDPOINT: 'http://127.0.0.1:8333' });
+  const url = await both.signedDownloadUrl(key, 60);
+  expect(new URL(url).host).toBe('127.0.0.1:8333');
+  expect(await (await fetch(url)).text()).toBe('hello replay');
+  // The signature belongs to the address, so it cannot be used at another one.
+  const moved = await fetch(url.replace('127.0.0.1', 'localhost'));
+  expect(moved.status).toBe(403);
+  both.close();
+});
+
+test('the storage deletes old recordings itself, and nothing else', async () => {
+  const client = new S3Client({
+    region: env.S3_REGION,
+    endpoint: env.S3_ENDPOINT!,
+    forcePathStyle: true,
+    credentials: { accessKeyId: env.S3_ACCESS_KEY_ID!, secretAccessKey: env.S3_SECRET_ACCESS_KEY! },
+  });
+  const { Rules } = await client.send(
+    new GetBucketLifecycleConfigurationCommand({ Bucket: env.S3_BUCKET }),
+  );
+  client.destroy();
+  expect(Rules).toHaveLength(1);
+  expect(Rules![0]).toMatchObject({ Status: 'Enabled', Expiration: { Days: 16 } });
+  expect(Rules![0]!.Filter?.Prefix).toBe('projects/');
+});

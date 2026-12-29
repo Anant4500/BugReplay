@@ -6,3 +6,6 @@ packages/db/prisma/migrations/
 dist/
 dist-e2e/
 coverage/
+packages/sdk/package/
+tests/load/batches/
+deploy/backups/

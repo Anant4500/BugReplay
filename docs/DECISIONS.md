@@ -272,3 +272,37 @@ per second is saved. Recordings from before have no strip.
 **`flush()` is part of the SDK.** Otherwise the replay would open before the last five seconds have arrived.
 
 **The bugs are marked and stand in `src/bugs`.** Each one is built into its own file and not minified, so the replay names the broken file.
+
+## M12: Going online
+
+**One server with Docker Compose, and no Kubernetes.** The whole product needs about 350 MB of memory when nobody uses it. One file describes it,
+and it runs the same way on a laptop and with every provider. The price: while the server restarts, everything is offline.
+
+**The server fetches releases itself.** GitHub publishes images, and the server looks for a new one every five minutes. So GitHub
+holds no key to the server, and a stolen GitHub account cannot log in there.
+
+**A release is started by hand and needs passed tests.** Not every pushed commit should go online.
+
+**One image for the API and the worker.** They share almost all code, and can never run in two different versions.
+
+**Node runs the TypeScript files directly.** There is no build step for the server, so the line numbers in errors are right.
+
+**Addresses are not part of the web image.** Caddy answers `/config.js` with the addresses of the installation. The same
+image works on a laptop and online.
+
+**Everything uses one main address.** Pages and API share it, so the login cookie is never sent across websites, and no CORS is needed.
+Only the shop and the files have their own names.
+
+**The API trusts exactly one proxy.** With zero, all visitors would share one limit. With "all", anyone could invent an address.
+
+**Creating accounts is closed online.** Only the emails in `OWNER_EMAIL` can register. A public demo with open registration would store data of strangers.
+
+**Storage deletes files after 16 days itself.** Our cleanup does it after 14. The rule matters only if the cleanup is broken.
+
+**Recordings are not part of the backup.** They are deleted after 14 days anyway, and would make every copy large.
+
+**The npm package gets its own `package.json`.** Inside the repository, packages use the TypeScript source. The published one needs JavaScript,
+types, and none of our private packages.
+
+**The shared limits belong to the SDK's file in the demo shop.** In two files that import each other, the SDK started before its limits had a value,
+and sent nothing until the page closed. A test now checks that the first batch arrives while the page is open.

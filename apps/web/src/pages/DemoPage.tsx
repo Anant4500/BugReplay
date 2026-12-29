@@ -5,9 +5,7 @@ import { Navigate, useLocation } from 'react-router';
 import { Button, buttonClass } from '../components/Button.tsx';
 import { Page, PageTitle } from '../components/Page.tsx';
 import { toErrorResponse } from '../lib/api.ts';
-import { apiUrl } from '../lib/session.ts';
-
-const shopUrl = import.meta.env.VITE_DEMO_SHOP_URL as string | undefined;
+import { apiUrl, demoShopUrl as shopUrl } from '../lib/config.ts';
 
 /** Visitors of the demo shop arrive here with the id of their visit, and leave with a link to it. */
 export function DemoPage() {

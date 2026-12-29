@@ -1,3 +1,4 @@
+import { RECORDING_DAYS } from '@bugreplay/shared';
 import { createStorage } from '@bugreplay/storage';
 import { loadApiEnv } from '../src/env.ts';
 
@@ -8,6 +9,7 @@ if (!env.S3_ENDPOINT) {
   );
 }
 const storage = createStorage(env);
-await storage.prepareBucket(env.WEB_ORIGIN);
+// Two days later than our own cleanup, so the two never compete.
+await storage.prepareBucket(env.WEB_ORIGIN, RECORDING_DAYS + 2);
 storage.close();
 console.log(`Storage bucket "${env.S3_BUCKET}" is ready`);

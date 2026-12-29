@@ -51,5 +51,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run size -w bugreplay-sdk
+      - run: npm run package -w bugreplay-sdk
       - run: npx playwright install --with-deps --only-shell chromium
       - run: npm run test:e2e

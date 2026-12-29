@@ -1,17 +1,32 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import { buttonClass } from '../components/Button.tsx';
+import { buttonClass, type ButtonLook } from '../components/Button.tsx';
 import { EventLine, eventRowClass } from '../components/EventLine.tsx';
 import { ExampleShop } from '../components/ExampleShop.tsx';
 import { Logo } from '../components/Logo.tsx';
 import { StripChart } from '../components/StripChart.tsx';
+import { demoShopUrl as shopUrl, isRegistrationOpen } from '../lib/config.ts';
 import { exampleErrors, exampleVisit, exampleVisits } from '../lib/example-visits.ts';
 
-const shopUrl = import.meta.env.VITE_DEMO_SHOP_URL as string | undefined;
+const sourceUrl = 'https://github.com/Anant4500/BugReplay';
 
 const wide = 'mx-auto max-w-[77.5rem] px-5 sm:px-8';
 const bigButton = 'min-h-12 px-6 text-base';
 const heading = 'text-3xl font-semibold tracking-tight text-balance sm:text-[2.4rem]/[1.12]';
+
+/** Where new accounts are closed, the source code is the way to try it. */
+function StartButton({ look }: { look: ButtonLook }) {
+  const style = `${buttonClass(look)} ${bigButton}`;
+  return isRegistrationOpen ? (
+    <Link to="/register" className={style}>
+      Create account
+    </Link>
+  ) : (
+    <a href={sourceUrl} className={style}>
+      Run it yourself
+    </a>
+  );
+}
 
 function TopBar() {
   return (
@@ -27,15 +42,17 @@ function TopBar() {
         <a href="#install" className="hover:underline max-sm:hidden">
           Install
         </a>
-        <a href="https://github.com/Anant4500/BugReplay" className="hover:underline max-sm:hidden">
+        <a href={sourceUrl} className="hover:underline max-sm:hidden">
           GitHub
         </a>
         <Link to="/login" className="hover:underline">
           Log in
         </Link>
-        <Link to="/register" className={buttonClass('primary')}>
-          Create account
-        </Link>
+        {isRegistrationOpen && (
+          <Link to="/register" className={buttonClass('primary')}>
+            Create account
+          </Link>
+        )}
       </nav>
     </header>
   );
@@ -170,12 +187,7 @@ export function LandingPage() {
                 Break the demo shop
               </a>
             )}
-            <Link
-              to="/register"
-              className={`${buttonClass(shopUrl ? 'secondary' : 'primary')} ${bigButton}`}
-            >
-              Create account
-            </Link>
+            <StartButton look={shopUrl ? 'secondary' : 'primary'} />
           </div>
           {shopUrl && (
             <p className="mt-3 text-[15px] text-soft">
@@ -274,9 +286,9 @@ export function LandingPage() {
             title="Five lines to install"
             text="28 KB compressed. If BugReplay itself has a problem, your website does not notice."
             more={
-              <Link to="/register" className={`mt-6 ${buttonClass('primary')} ${bigButton}`}>
-                Create account
-              </Link>
+              <div className="mt-6">
+                <StartButton look="primary" />
+              </div>
             }
           >
             <pre

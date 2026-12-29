@@ -8,12 +8,14 @@ export function parseEnv<T extends z.ZodType>(
   schema: T,
   source: Record<string, string | undefined>,
 ): z.output<T> {
-  const result = schema.safeParse(source);
+  // Docker passes a setting without a value as an empty text. That means the same as no setting.
+  const present = Object.fromEntries(Object.entries(source).filter(([, value]) => value !== ''));
+  const result = schema.safeParse(present);
   if (result.success) return result.data;
 
   const problems = result.error.issues.map((issue) => {
     const name = issue.path.join('.') || 'environment';
-    return `  - ${name}: ${name in source && source[name] !== undefined ? issue.message : 'missing'}`;
+    return `  - ${name}: ${present[name] !== undefined ? issue.message : 'missing'}`;
   });
   throw new Error(`Invalid environment variables:\n${problems.join('\n')}`);
 }

@@ -133,8 +133,8 @@ test('the chosen theme wins over the computer, without a flash after a reload', 
   expect(await background()).toBe('rgb(255, 255, 255)');
   await page.getByLabel('Theme').selectOption('Dark');
   expect(await background()).toBe('rgb(22, 24, 29)');
-  // Set by the first script of the page, before anything is drawn.
-  await page.route('**/*.js', (route) => route.abort());
+  // Set by theme.js, before the app itself is even loaded.
+  await page.route('**/assets/*.js', (route) => route.abort());
   await page.reload({ waitUntil: 'domcontentloaded' });
   expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('dark');
 });

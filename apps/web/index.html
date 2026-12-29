@@ -11,13 +11,8 @@
     <meta name="referrer" content="no-referrer" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <title>BugReplay</title>
-    <script>
-      // Before the page is drawn, so that it does not flash in the wrong colours. See lib/theme.ts.
-      try {
-        const theme = localStorage.getItem('bugreplay-theme');
-        if (theme) document.documentElement.dataset.theme = theme;
-      } catch {}
-    </script>
+    <script src="/theme.js"></script>
+    <script src="/config.js"></script>
   </head>
   <body>
     <div id="root"></div>

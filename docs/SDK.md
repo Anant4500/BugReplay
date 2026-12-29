@@ -1,6 +1,6 @@
 # SDK
 
-`packages/sdk` records a web page. It is not on npm yet; that is part of M12.
+`packages/sdk` records a web page. Its [README](../packages/sdk/README.md) is the page on npm. It is not published yet.
 
 ```ts
 import { init } from 'bugreplay-sdk';
@@ -68,6 +68,17 @@ This opens a test page and a small server that prints each batch and saves it in
 `packages/sdk/playground/recordings`.
 
 To send to the real API, see [INGEST.md](INGEST.md).
+
+## Publish it
+
+```sh
+npm run package -w bugreplay-sdk
+cd packages/sdk/package
+npm publish
+```
+
+The first command creates the folder with exactly the files that go to npm: JavaScript, types, README and license. Raise `version` in
+`packages/sdk/package.json` before each release, because npm never replaces a published version.
 
 ## Limits
 

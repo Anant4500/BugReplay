@@ -10,9 +10,10 @@ import type { IngestUsage } from './modules/ingest/ingest-usage.ts';
 const up = () => Promise.resolve();
 const down = () => Promise.reject(new Error('connection refused at 10.0.0.5'));
 
-function appWith(checks: Partial<HealthChecks> = {}) {
+function appWith(checks: Partial<HealthChecks> = {}, trustProxyHops = 0) {
   return createApp({
     webOrigin: 'http://localhost:5173',
+    trustProxyHops,
     jwtSecret: 'a-test-secret-with-at-least-32-characters',
     // These tests never reach the database.
     prisma: {} as PrismaClient,
@@ -55,4 +56,23 @@ test('unknown paths return a JSON 404', async () => {
   const response = await request(appWith()).get('/nope');
   expect(response.status).toBe(404);
   expect(response.body).toEqual({ error: 'Not found' });
+});
+
+/** Uses up the limit of one visitor and returns the status that a second visitor gets. */
+async function secondVisitor(trustProxyHops: number): Promise<number> {
+  const app = appWith({}, trustProxyHops);
+  const ask = (address: string) =>
+    request(app).get('/api/shared/chunks?after=x').set('X-Forwarded-For', address);
+  for (let i = 0; i < 300; i++) await ask('203.0.113.1');
+  expect((await ask('203.0.113.1')).status).toBe(429);
+  return (await ask('203.0.113.2')).status;
+}
+
+test('behind a proxy, every visitor has their own limit', async () => {
+  // 400 means that the request was read, and not refused by the limit.
+  expect(await secondVisitor(1)).toBe(400);
+});
+
+test('without a proxy, nobody can get a new limit by inventing an address', async () => {
+  expect(await secondVisitor(0)).toBe(429);
 });

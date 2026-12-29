@@ -18,13 +18,14 @@ const runId = randomUUID();
 const password = 'correct horse battery';
 
 /** Each app gets its own rate limit counters, so tests do not affect each other. */
-function buildApp(client: PrismaClient = prisma) {
+function buildApp(client: PrismaClient = prisma, registrationEmails?: string[]) {
   const up = () => Promise.resolve();
   return createApp({
     webOrigin: env.WEB_ORIGIN,
     healthChecks: { database: up, redis: up, storage: up },
     jwtSecret: env.JWT_ACCESS_SECRET,
     prisma: client,
+    registrationEmails,
     bcryptCost: 4,
     limiterStore: redisLimiterStore(redis, `test:${runId}:${randomUUID()}`),
     // These tests never send recordings.
@@ -263,4 +264,14 @@ test('a database failure gives a general answer, keeps the cookie and logs no se
   for (const secret of [password, token, email, '$2b$', 'db-password']) {
     expect(logged).not.toContain(secret);
   }
+});
+
+test('with a list of invited people, nobody else can create an account', async () => {
+  const [invited, other] = [newEmail(), newEmail()];
+  const to = buildApp(prisma, [invited]);
+  const refused = await post('register', { body: { email: other, password }, to });
+  expect(refused.status).toBe(403);
+  expect(refused.body).toMatchObject({ code: 'registration_closed' });
+  expect(await prisma.user.count({ where: { email: other } })).toBe(0);
+  expect((await post('register', { body: { email: invited, password }, to })).status).toBe(201);
 });

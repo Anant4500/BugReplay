@@ -1,2 +1,6 @@
 * text=auto eol=lf
 *.png binary
+
+# Shell scripts run on Linux, which cannot read Windows line ends.
+*.sh text eol=lf
+deploy/Caddyfile text eol=lf

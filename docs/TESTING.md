@@ -8,6 +8,9 @@
 | `npm run test:full`             | The whole product in a real browser, from website to replay | `npm run services:up`, and the browser above         |
 | `npm run size -w bugreplay-sdk` | The SDK's size, with a limit of 32 KB                       | Nothing                                              |
 
+`npm run live:check` tests a running installation from outside. It needs `npm run live:local`, or the address of a server in
+`SITE_URL`.
+
 ## Handbook cases
 
 | ID  | Scenario                            | Status                                                      |
@@ -29,8 +32,6 @@
 | T15 | Script tag inside a console message | Done, `replay.e2e.ts`                                       |
 | T16 | Chunks arrive out of order          | Done, `recording.test.ts` and `replay.e2e.ts`               |
 
-The other cases belong to later modules.
-
 ## A test must be able to fail
 
 Tests for security and privacy were also run with the protection switched off, to see them fail. This
@@ -40,7 +41,7 @@ found one test that proved nothing (the project limit in M2).
 
 | What     | Result                             | How                                            |
 | -------- | ---------------------------------- | ---------------------------------------------- |
-| SDK size | 28.1 KB compressed, 87.3 KB before | `npm run size -w bugreplay-sdk`, December 2026 |
+| SDK size | 28.3 KB compressed, 87.8 KB before | `npm run size -w bugreplay-sdk`, December 2026 |
 
 ## Design
 
@@ -51,3 +52,28 @@ and that nothing is wider than the screen.
 
 `demo.e2e.ts` plays a stranger: it finds each bug and watches the replay. It also checks that nothing is recorded without permission, and that the shop
 works while BugReplay is down.
+
+## Load test
+
+```sh
+npm run live:local
+npm run load -- 200 45
+```
+
+This sends 200 batches per second for 45 seconds to the API of the production containers, and then counts how many are in the
+database. The batches are real ones from a visit to the demo shop (`tests/load/capture.ts`). Every visit has its own id and
+address, and is spread over 100 projects, so the normal limits stay switched on.
+
+| Asked per second | Reached | Median   | 95%      | 99%      | Refused | Saved          |
+| ---------------- | ------- | -------- | -------- | -------- | ------- | -------------- |
+| 100              | 100     | 11 ms    | 17 ms    | 24 ms    | 0       | 2,500 of 2,500 |
+| 200              | 200     | 21 ms    | 83 ms    | 119 ms   | 0       | 9,001 of 9,001 |
+| 400              | 260     | 2,668 ms | 3,646 ms | 3,737 ms | 0       | 4,551 of 4,551 |
+
+Measured in December 2026 on a laptop with an Intel i5-13450HX and 16 threads, where Docker may use 11.5 GB. The load generator
+ran on the same laptop. The runs took 25, 45 and 15 seconds. A second run with 200 for 15 seconds had 95% within 133 ms.
+
+At the limit, the API uses one full processor core, while PostgreSQL uses 40% and the storage 42% of one. Node runs our code on one core,
+so the next step would be a second API process. The batches of the test contain no errors, so it says nothing about the worker.
+
+The batches are small: 2.1 KB on average, because the shop is a small page.

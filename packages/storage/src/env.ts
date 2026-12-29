@@ -3,6 +3,8 @@ import { z } from 'zod';
 export const storageEnvSchema = z
   .object({
     S3_ENDPOINT: z.url({ protocol: /^https?$/ }).optional(),
+    /** Where browsers reach the storage, if that differs from the address inside the server. */
+    S3_PUBLIC_ENDPOINT: z.url({ protocol: /^https?$/ }).optional(),
     S3_REGION: z.string().min(1),
     S3_BUCKET: z.string().min(3),
     S3_ACCESS_KEY_ID: z.string().min(1).optional(),

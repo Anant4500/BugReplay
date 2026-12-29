@@ -72,7 +72,7 @@ async function filesOf(prefix: string, from = storage): Promise<string[]> {
 const find = (id: string) =>
   prisma.session.findUnique({ where: { id }, include: { chunks: true, errors: true } });
 
-beforeAll(() => storage.prepareBucket(env.WEB_ORIGIN));
+beforeAll(() => storage.prepareBucket(env.WEB_ORIGIN, 16));
 afterAll(async () => {
   const projects = await prisma.project.findMany({ where: { name: runId } });
   for (const { id } of projects) await storage.removeAll(`projects/${id}/`);
@@ -217,7 +217,7 @@ test('files without a recording go after a day, but never new, used or unknown o
     ...storageEnvSchema.parse(process.env),
     S3_BUCKET: 'bugreplay-test-sweep',
   });
-  await own.prepareBucket(env.WEB_ORIGIN);
+  await own.prepareBucket(env.WEB_ORIGIN, 16);
   for await (const files of own.listFiles('')) await own.removeFiles(files.map(({ key }) => key));
   const ownTools = { prisma, storage: own };
   const { id } = await newProject();

@@ -57,11 +57,15 @@ export function createPageText() {
 
   function textOf(id: number): string {
     let text = '';
+    let previous: PageNode | undefined;
     const waiting = [id];
     for (let visited = 0; waiting.length > 0 && visited < MAX_VISITED; visited++) {
       const node = nodes.get(waiting.pop()!);
       if (!node) continue;
-      text += ` ${node.label || node.text}`;
+      // Texts side by side belong together: "Cart (", "1" and ")". Everything else is a new word.
+      const continues = !node.tag && previous?.tag === '' && previous.parentId === node.parentId;
+      text += `${continues ? '' : ' '}${node.label || node.text}`;
+      previous = node;
       if (text.length > MAX_LABEL * 4) break;
       if (!node.label) waiting.push(...node.children.toReversed());
     }
@@ -80,13 +84,18 @@ export function createPageText() {
     change(data: unknown) {
       const { adds, texts } = (data ?? {}) as { adds?: unknown; texts?: unknown };
       if (Array.isArray(adds)) {
-        for (const item of adds as ({ parentId?: unknown; node?: unknown } | null)[]) {
+        for (const item of adds as ({
+          parentId?: unknown;
+          nextId?: unknown;
+          node?: unknown;
+        } | null)[]) {
           const parentId = typeof item?.parentId === 'number' ? item.parentId : null;
           add(item?.node, parentId);
           const id = (item?.node as RawNode | null | undefined)?.id;
           const parent = parentId === null ? undefined : nodes.get(parentId);
           if (parent && typeof id === 'number' && !parent.children.includes(id)) {
-            parent.children.push(id);
+            const next = parent.children.indexOf(item?.nextId as number);
+            parent.children.splice(next === -1 ? parent.children.length : next, 0, id);
           }
         }
       }

@@ -10,7 +10,7 @@ import { demoShopUrl, e2eEnv } from './env.ts';
 export default async function setup() {
   await prepareDatabase();
   const storage = createStorage(loadApiEnv(e2eEnv));
-  await storage.prepareBucket(e2eEnv.WEB_ORIGIN);
+  await storage.prepareBucket(e2eEnv.WEB_ORIGIN, 16);
 
   // Database 1 belongs to these tests alone. This also resets the limit on registrations.
   const redis = new Redis(e2eEnv.REDIS_URL);

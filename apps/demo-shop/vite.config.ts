@@ -23,7 +23,12 @@ export default defineConfig(({ mode }) => {
             // Each bug keeps its own file, so an error says "coupons.js" and not "main.js".
             includeDependenciesRecursively: false,
             groups: [
-              { name: 'bugreplay-sdk', test: /packages[\\/]sdk[\\/]src|node_modules[\\/]@rrweb/ },
+              // With the shared limits. In a file of their own, the two files would import each other, and
+              // the SDK would start before its limits have a value.
+              {
+                name: 'bugreplay-sdk',
+                test: /packages[\\/](sdk|shared)[\\/]src|node_modules[\\/]@rrweb/,
+              },
               { name: (id) => /src[\\/]bugs[\\/](\w+)\.ts$/.exec(id)?.[1] ?? null },
             ],
           },

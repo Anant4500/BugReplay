@@ -1,0 +1,182 @@
+# The whole product on one server. Start with setup.sh, which writes .env.
+name: bugreplay-live
+
+x-common: &common
+  restart: unless-stopped
+  # Without a limit, logs slowly fill the disk.
+  logging:
+    driver: json-file
+    options: { max-size: 10m, max-file: '3' }
+
+x-app: &app
+  <<: *common
+  image: ghcr.io/anant4500/bugreplay-app:${VERSION:-live}
+  build:
+    context: ..
+    target: app
+  environment: &app-environment
+    DATABASE_URL: postgresql://bugreplay:${POSTGRES_PASSWORD:?run setup.sh first}@postgres:5432/bugreplay
+    REDIS_URL: redis://redis:6379
+    S3_ENDPOINT: http://storage:8333
+    S3_PUBLIC_ENDPOINT: ${FILES_URL}
+    S3_REGION: us-east-1
+    S3_BUCKET: bugreplay
+    S3_ACCESS_KEY_ID: bugreplay
+    S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY}
+    WEB_ORIGIN: ${SITE_URL}
+    DEMO_PROJECT_KEY: ${DEMO_PROJECT_KEY}
+    VITE_DEMO_SHOP_URL: ${SHOP_URL}
+  # Nothing in the containers needs to change its own files or gain rights.
+  read_only: true
+  tmpfs: [/tmp]
+  security_opt: ['no-new-privileges:true']
+  cap_drop: [ALL]
+
+services:
+  web:
+    <<: *common
+    image: ghcr.io/anant4500/bugreplay-web:${VERSION:-live}
+    build:
+      context: ..
+      target: web
+    environment:
+      SITE_URL: ${SITE_URL}
+      SHOP_URL: ${SHOP_URL}
+      FILES_URL: ${FILES_URL}
+      DEMO_PROJECT_KEY: ${DEMO_PROJECT_KEY}
+      REGISTRATION: closed
+    # The only ports that the internet can reach.
+    ports: ['80:80', '443:443', '443:443/udp']
+    volumes: ['certificates:/data', 'web-config:/config']
+    depends_on:
+      api: { condition: service_healthy }
+
+  # Runs before every start and changes the database if needed.
+  migrate:
+    <<: *app
+    restart: 'no'
+    working_dir: /app/packages/db
+    command: ['node', '/app/node_modules/prisma/build/index.js', 'migrate', 'deploy']
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  storage-setup:
+    <<: *app
+    restart: 'no'
+    environment:
+      <<: *app-environment
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET}
+    command: ['node', 'apps/api/scripts/setup-storage.ts']
+    depends_on:
+      storage: { condition: service_healthy }
+
+  api:
+    <<: *app
+    environment:
+      <<: *app-environment
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET}
+      API_HOST: 0.0.0.0
+      TRUST_PROXY_HOPS: 1
+      REGISTRATION_EMAILS: ${OWNER_EMAIL}
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:4000/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))",
+        ]
+      start_period: 60s
+      start_interval: 2s
+      interval: 30s
+      timeout: 5s
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      storage-setup: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  worker:
+    <<: *app
+    environment:
+      <<: *app-environment
+      SMTP_URL: ${SMTP_URL:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      READY_FILE: /tmp/ready
+    command: ['node', 'apps/worker/src/index.ts']
+    healthcheck:
+      test: ['CMD', 'test', '-f', '/tmp/ready']
+      start_period: 60s
+      start_interval: 2s
+      interval: 30s
+      timeout: 5s
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      storage-setup: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  postgres:
+    <<: *common
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: bugreplay
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: bugreplay
+    volumes: ['postgres-data:/var/lib/postgresql']
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'bugreplay', '-d', 'bugreplay']
+      start_period: 30s
+      start_interval: 1s
+      interval: 10s
+      timeout: 3s
+
+  redis:
+    <<: *common
+    image: redis:8-alpine
+    # BullMQ needs noeviction, otherwise Redis may silently drop jobs.
+    command: ['redis-server', '--appendonly', 'yes', '--maxmemory-policy', 'noeviction']
+    volumes: ['redis-data:/data']
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      start_period: 30s
+      start_interval: 1s
+      interval: 10s
+      timeout: 3s
+
+  storage:
+    <<: *common
+    image: chrislusf/seaweedfs:4.59
+    command: ['server', '-dir=/data', '-ip.bind=0.0.0.0', '-volume.max=100', '-s3']
+    environment:
+      AWS_ACCESS_KEY_ID: bugreplay
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY}
+    volumes: ['storage-data:/data']
+    healthcheck:
+      # The S3 port answers before files can be stored, so this also asks for a place to store one.
+      test:
+        - CMD-SHELL
+        - wget -q -O /dev/null http://127.0.0.1:8333/healthz && wget -q -O - http://127.0.0.1:9333/dir/assign | grep -q '"fid"'
+      start_period: 90s
+      start_interval: 2s
+      interval: 30s
+      timeout: 5s
+
+  # Saves the database once a day and keeps seven days. Recordings live only 14 days and are not saved.
+  backup:
+    <<: *common
+    image: postgres:18-alpine
+    environment:
+      PGHOST: postgres
+      PGUSER: bugreplay
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: bugreplay
+    entrypoint: ['sh', '/backup.sh']
+    volumes: ['./backup.sh:/backup.sh:ro', './backups:/backups']
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+volumes:
+  certificates:
+  web-config:
+  postgres-data:
+  redis-data:
+  storage-data:

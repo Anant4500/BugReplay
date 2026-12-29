@@ -1,0 +1,6 @@
+# To try the production setup on your own computer, without a domain:
+#   npm run live:local
+# Then open http://bugreplay.localhost:8080
+services:
+  web:
+    ports: !override ['127.0.0.1:8080:8080']

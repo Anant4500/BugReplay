@@ -1,0 +1,77 @@
+# One web server for everything. With an https address, it gets and renews the certificate by itself.
+
+(common) {
+	encode zstd gzip
+	header {
+		-Server
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		# Browsers ignore this without HTTPS.
+		Strict-Transport-Security "max-age=31536000"
+	}
+}
+
+# Built files have a new name whenever they change, so browsers may keep them for a year.
+(assets) {
+	handle /assets/* {
+		header Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+}
+
+{$SITE_URL} {
+	import common
+
+	@api path /api/* /ingest/* /health
+	handle @api {
+		reverse_proxy api:4000
+	}
+
+	handle {
+		root * /srv/web
+		# Scripts come only from here, whatever a recording contains. Pictures, fonts and styles may come from
+		# recorded websites, because the replay shows their pages.
+		header Content-Security-Policy "default-src 'self'; script-src 'self'; connect-src 'self' {$FILES_URL}; style-src * 'unsafe-inline'; img-src * data: blob:; font-src * data:; media-src *; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		import assets
+		handle /config.js {
+			header Content-Type "text/javascript; charset=utf-8"
+			header Cache-Control no-store
+			respond `window.bugreplayConfig = { demoShopUrl: "{$SHOP_URL}", registration: "{$REGISTRATION:open}" };`
+		}
+		handle {
+			header Cache-Control no-cache
+			try_files {path} /index.html
+			file_server
+		}
+	}
+}
+
+{$SHOP_URL} {
+	import common
+	root * /srv/shop
+	# The replay in the dashboard loads the shop's font and pictures from here.
+	header Access-Control-Allow-Origin *
+	import assets
+	handle /config.js {
+		header Content-Type "text/javascript; charset=utf-8"
+		header Cache-Control no-store
+		respond `window.harbourConfig = { projectKey: "{$DEMO_PROJECT_KEY}", apiUrl: "{$SITE_URL}", dashboardUrl: "{$SITE_URL}" };`
+	}
+	handle {
+		header Cache-Control no-cache
+		file_server
+	}
+}
+
+# The recordings. Every address needs a signature from the API that ends after five minutes.
+{$FILES_URL} {
+	header -Server
+	@read method GET HEAD OPTIONS
+	handle @read {
+		reverse_proxy storage:8333
+	}
+	handle {
+		respond 405
+	}
+}

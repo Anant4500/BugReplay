@@ -159,3 +159,16 @@ for (const width of [1280, 375]) {
     await check('checkout');
   });
 }
+
+test('recording starts on the page where the visitor agrees, and arrives while it is open', async ({
+  page,
+}) => {
+  await page.goto(demoShopUrl);
+  // Not when the page closes: that way works even if the normal one is broken.
+  const first = page.waitForResponse((reply) => reply.url().includes('/ingest/v1/batch?'), {
+    timeout: 4000,
+  });
+  await agree(page);
+  expect((await first).status()).toBe(202);
+  expect((await first).url()).toContain('gzip=1');
+});

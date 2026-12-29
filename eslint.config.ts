@@ -10,7 +10,11 @@ export default defineConfig(
     '**/dist-e2e/',
     '**/test-results/',
     '**/coverage/',
+    '**/public/',
     'packages/db/src/generated/',
+    'packages/sdk/package/',
+    // Runs inside k6, which has its own language features.
+    'tests/load/ingest.js',
     '.claude/',
   ]),
   js.configs.recommended,

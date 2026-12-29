@@ -43,6 +43,10 @@ export interface AppOptions {
   ingestLimits?: IngestLimits;
   /** The project of the demo shop. Without it, visitors cannot open their own replay. */
   demoProjectKey?: string | undefined;
+  /** Only these people can create an account. Without it, everyone can. */
+  registrationEmails?: string[] | undefined;
+  /** The number of proxies before the API, whose word about the visitor's address is trusted. */
+  trustProxyHops?: number;
   /** Tests use a low value to stay fast. */
   bcryptCost?: number;
 }
@@ -53,7 +57,12 @@ export function createApp(options: AppOptions): Express {
   const { limiterStore, ingestUsage, queueErrors, queueDeletion } = options;
   const { ingestLimits = defaultIngestLimits, bcryptCost = 12, demoProjectKey } = options;
   const accessTokens = createAccessTokens(jwtSecret);
-  const authService = createAuthService({ prisma, accessTokens, bcryptCost });
+  const authService = createAuthService({
+    prisma,
+    accessTokens,
+    bcryptCost,
+    registrationEmails: options.registrationEmails,
+  });
   const access = createProjectAccess(prisma);
   const projectsService = createProjectsService(prisma, access, queueDeletion);
   const reader = createRecordingReader(prisma, storage);
@@ -61,6 +70,7 @@ export function createApp(options: AppOptions): Express {
   const shareService = createShareService(prisma, access, reader, demoProjectKey);
 
   const app = express();
+  app.set('trust proxy', options.trustProxyHops ?? 0);
   app.use(helmet());
 
   // Recordings come from any website, so every page may read the answers, refusals included. If the

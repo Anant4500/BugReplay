@@ -122,7 +122,7 @@ async function download(url: string): Promise<unknown> {
   return JSON.parse(gunzipSync(await response.arrayBuffer()).toString());
 }
 
-beforeAll(() => storage.prepareBucket(env.WEB_ORIGIN));
+beforeAll(() => storage.prepareBucket(env.WEB_ORIGIN, 16));
 afterEach(() => {
   vi.restoreAllMocks();
 });

@@ -13,3 +13,7 @@ CLAUDE.md
 .DS_Store
 test-results/
 packages/sdk/playground/recordings/
+
+# Copies of the live database contain personal data.
+deploy/backups/
+packages/sdk/package/

@@ -26,15 +26,17 @@
   happened" with clicks and opened pages
 - **M11 Demo:** a shop with three bugs, where visitors watch their own replay without an account
 
+- **M12 Ship, part 1:** production containers with HTTPS, a release workflow, daily backups, the npm package, a load test
+  and the deployment guide. All of it was tried on a PC
+
 ## Next
 
-- **M12 Ship:** load test, AWS, npm, the live link and the README
+- **M12 Ship, part 2:** the server, the live link and the first npm release
 
 ## Open points
 
 - Errors in recordings from before M7 are not grouped.
 - Recordings from before the design step have no strip.
-- The SDK has no published build yet. That and npm belong to M12.
-- S3's own delete rule, a second safety net, belongs to M12.
-- Emails go to Mailpit until a mail provider is chosen in M12.
-- Set Express's `trust proxy` in M12, or rate limits will treat all users as one.
+- The SDK can be published, but is not on npm yet.
+- No mail provider is chosen. Without one, the live version sends no alerts.
+- The storage's own delete rule is saved and read back in a test. That it really deletes after 16 days was not waited for.

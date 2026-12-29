@@ -106,7 +106,23 @@ The project key is public by design. Allowed origins, limits and quotas protect 
 | A deleted recording comes back      | Late batches for it are ignored                                     |
 | A mistake in a job deletes too much | Nothing goes without its mark, and a folder's name is checked first |
 
+## Server
+
+| Threat                                    | Protection                                                                               |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Reaching the database or Redis            | Only Caddy has open ports. The rest is in Docker's own network                           |
+| A broken-in container                     | No root user, no extra rights, and its files cannot be changed                           |
+| A script from elsewhere runs in our pages | The content security policy allows scripts only from our own address                     |
+| Someone puts our pages into theirs        | `frame-ancestors 'none'`                                                                 |
+| Inventing an address to avoid the limits  | Caddy replaces the header, and the API trusts only Caddy                                 |
+| A stolen GitHub account logs in           | GitHub has no key to the server. It could still release a harmful version, so use 2FA    |
+| Secrets in Git or in an image             | They exist only in `.env` on the server. The image is built from a list of allowed files |
+| Weak secrets                              | `setup.sh` creates random ones with 256 bits, readable only by their owner               |
+| Losing the database                       | A copy every day for seven days. Bringing one back was tested                            |
+
 ## Known limits
+
+- Backups on the same server are lost together with it. Someone must fetch a copy.
 
 - After a link is stopped, files that were already requested can be downloaded for up to five minutes, and what a
   browser has loaded stays there.
@@ -126,8 +142,7 @@ The project key is public by design. Allowed origins, limits and quotas protect 
 - Registration says when an email is taken, so it can reveal who has an account. Hiding this needs
   email verification, which is out of scope.
 - A script that runs inside the dashboard could still act as the user while the page is open.
-- Behind a proxy, Express must be told to trust it. Otherwise all users share one rate limit. This
-  belongs to deployment (M12).
+- The content security policy allows styles, images and fonts from everywhere, because recordings need them.
 - Safari does not store `Secure` cookies from `http://localhost`, so use Chrome or Firefox in
   development.
-- The secret in `.env.example` is public. Production needs its own long random value.
+- The secrets in `.env.example` and `deploy/local.env` are public. `setup.sh` creates new ones for a server.

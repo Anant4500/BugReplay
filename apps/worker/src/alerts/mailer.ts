@@ -7,7 +7,11 @@ export interface Mailer {
   close: () => void;
 }
 
-export function createMailer(smtpUrl: string, from: string): Mailer {
+export function createMailer(smtpUrl: string | undefined, from: string): Mailer {
+  if (!smtpUrl) {
+    console.log('Emails are switched off, because SMTP_URL is not set');
+    return { send: () => Promise.resolve(), close: () => {} };
+  }
   const transport = createTransport({
     url: smtpUrl,
     // Without limits, a mail server that hangs would block the worker.

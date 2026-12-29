@@ -68,3 +68,19 @@ test('made-up pages cannot break or block it', () => {
   page.load(element('button', [text('y'.repeat(5000))]));
   expect(page.describeClick(nextId - 1)).toBe(`Clicked “${'y'.repeat(60)}…”`);
 });
+
+test('new elements are read in the order of the page, not of the recording', () => {
+  const page = createPageText();
+  const link = element('a', []);
+  page.load({ id: nextId++, childNodes: [element('body', [link])] });
+  const [open, count, close] = [text('Cart ('), text('1'), text(')')];
+  // rrweb reports the last one first and names its neighbour.
+  page.change({
+    adds: [
+      { parentId: link.id, nextId: null, node: close },
+      { parentId: link.id, nextId: close.id, node: count },
+      { parentId: link.id, nextId: count.id, node: open },
+    ],
+  });
+  expect(page.describeClick(link.id)).toBe('Clicked “Cart (1)”');
+});

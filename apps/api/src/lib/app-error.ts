@@ -4,6 +4,7 @@ export type AppErrorCode =
   | 'not_authenticated'
   | 'wrong_origin'
   | 'email_taken'
+  | 'registration_closed'
   | 'not_found'
   | 'owner_only'
   | 'project_limit'
