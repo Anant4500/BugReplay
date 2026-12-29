@@ -259,3 +259,16 @@ per second is saved. Recordings from before have no strip.
 **Fonts are part of the project.** No other company learns who opens the dashboard.
 
 **No component library.** The app needs few components, and each one is small.
+
+## M11: Demo shop
+
+**Visitors exchange the id of their visit for a sharing link.** The id is random, and the route works only for the project in
+`DEMO_PROJECT_KEY`. Without this setting, the route does not exist. Whoever learns an id can watch that visit, which is fine for invented data only.
+
+**The shop opens a page of the dashboard, and that page asks the API.** So the API allows no other website than before.
+
+**The shop is a separate website and uses the SDK like a customer.** Nothing is downloaded or recorded before the visitor agrees.
+
+**`flush()` is part of the SDK.** Otherwise the replay would open before the last five seconds have arrived.
+
+**The bugs are marked and stand in `src/bugs`.** Each one is built into its own file and not minified, so the replay names the broken file.

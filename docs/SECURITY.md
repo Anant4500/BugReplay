@@ -88,6 +88,15 @@ The project key is public by design. Allowed origins, limits and quotas protect 
 | Reaching more than one recording       | The secret works on two routes and leads to exactly one recording |
 | A former member keeps access by a link | Their links are deleted with their membership                     |
 
+## Demo shop
+
+| Threat                          | Protection                                                             |
+| ------------------------------- | ---------------------------------------------------------------------- |
+| Opening someone else's visit    | Ids are random, and only visits of the demo project are accepted       |
+| Learning which recordings exist | Every refusal gives the same answer                                    |
+| Asking without end              | 30 replays per address in 15 minutes                                   |
+| Visitors type real data         | No payment fields, no address is sent, and typed text is always hidden |
+
 ## Deleting
 
 | Threat                              | Protection                                                          |

@@ -494,3 +494,19 @@ test('a page restored by the Back button continues with a fresh copy', async ({
   await expect.poll(() => snapshots(ingest).length).toBe(2);
   expect(new Set(ingest.received.map(({ batch }) => batch.sessionId)).size).toBe(1);
 });
+
+test('flush() sends what just happened at once and says when it has arrived', async ({
+  page,
+  ingest,
+  open,
+}) => {
+  await open();
+  await waitForText(ingest, 'Welcome to the test shop');
+  await addMarker(page, 'just now');
+  // Without flush(), this would take up to five seconds.
+  expect(await page.evaluate(() => window.bugreplay.flush())).toBe(true);
+  expect(allText(ingest)).toContain('just now');
+
+  await page.evaluate(() => window.bugreplay.stop());
+  expect(await page.evaluate(() => window.bugreplay.flush())).toBe(false);
+});

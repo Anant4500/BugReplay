@@ -120,3 +120,33 @@ test('a closing batch that fails is sent normally if the page stays open', async
   await vi.advanceTimersByTimeAsync(1000);
   await eventually(() => expect(sent.map(({ init }) => init.keepalive)).toEqual([true, false]));
 });
+
+test('it tells when everything has arrived', async () => {
+  let release: (response: Response) => void = () => {};
+  const { transport } = setUp(() => new Promise((resolve) => (release = resolve)));
+  await expect(transport.waitUntilEmpty(1000)).resolves.toBe(true);
+
+  transport.add(bytes('one'), false);
+  const settled = vi.fn();
+  const waiting = transport.waitUntilEmpty(60_000).then(settled);
+  await new Promise((resolve) => setImmediate(resolve));
+  expect(settled).not.toHaveBeenCalled();
+  await eventually(() => {
+    release(new Response(null, { status: 202 }));
+    expect(settled).toHaveBeenCalledWith(true);
+  });
+  await waiting;
+});
+
+test('it gives up waiting if the server is down or refuses everything', async () => {
+  const down = setUp(() => 500);
+  down.transport.add(bytes('one'), false);
+  const slow = down.transport.waitUntilEmpty(5000);
+  await vi.advanceTimersByTimeAsync(5000);
+  await expect(slow).resolves.toBe(false);
+
+  const refused = setUp(() => 401);
+  refused.transport.add(bytes('one'), false);
+  await expect(refused.transport.waitUntilEmpty(60_000)).resolves.toBe(false);
+  await expect(refused.transport.waitUntilEmpty(60_000)).resolves.toBe(false);
+});

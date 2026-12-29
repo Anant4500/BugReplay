@@ -8,6 +8,7 @@ import { Page } from './components/Page.tsx';
 import { createQueryClient } from './lib/query-client.ts';
 import { mayBeSignedIn, restoreSession, startSession, useSession } from './lib/session.ts';
 import { AuthPage } from './pages/AuthPage.tsx';
+import { DemoPage } from './pages/DemoPage.tsx';
 import { ErrorPage } from './pages/ErrorPage.tsx';
 import { ErrorsPage } from './pages/ErrorsPage.tsx';
 import { LandingPage } from './pages/LandingPage.tsx';
@@ -106,6 +107,7 @@ export function App() {
           <Route path="register" element={<AuthPage key="register" mode="register" />} />
         </Route>
         <Route element={<PublicShell />}>
+          <Route path="demo" element={<DemoPage />} />
           <Route
             path="shared"
             element={

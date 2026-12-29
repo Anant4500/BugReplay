@@ -24,7 +24,11 @@ agrees. It never throws. If an option is wrong, it prints a warning and records 
 | `blockSelector` | none                | More areas to leave out, besides `[data-private]`                                                   |
 | `consoleLevels` | `['warn', 'error']` | Console messages to record                                                                          |
 
-`init` returns `getSessionId()` and `stop()`.
+`init` returns:
+
+- `getSessionId()`: the id of the visit, or `null` if nothing is recorded
+- `flush()`: sends everything at once. Resolves to `true` when the server has it, or to `false` after 8 seconds
+- `stop()`: ends the recording
 
 ## How it sends
 

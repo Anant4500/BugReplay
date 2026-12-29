@@ -3,7 +3,8 @@ import { createStorage } from '@bugreplay/storage';
 import { Redis } from 'ioredis';
 import prepareDatabase from '../../../tests/integration-setup.ts';
 import { loadApiEnv } from '../../api/src/env.ts';
-import { e2eEnv } from './env.ts';
+import { setUpDemo } from '../../api/src/modules/share/setup-demo.ts';
+import { demoShopUrl, e2eEnv } from './env.ts';
 
 /** Prepares the services and removes what an earlier run left behind. */
 export default async function setup() {
@@ -23,6 +24,10 @@ export default async function setup() {
   await prisma.session.deleteMany({ where: { project } });
   await prisma.project.deleteMany({ where: project });
   await prisma.user.deleteMany({ where: { email: { endsWith: '@e2e.test' } } });
+  // The project of the demo shop belongs to someone who never logs in here.
+  const email = 'demo-owner@e2e.test';
+  await prisma.user.create({ data: { email, passwordHash: 'not-used' } });
+  await setUpDemo(prisma, { publicKey: e2eEnv.DEMO_PROJECT_KEY, shopUrl: demoShopUrl, email });
   await prisma.$disconnect();
   storage.close();
 }

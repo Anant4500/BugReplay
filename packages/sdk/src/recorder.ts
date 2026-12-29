@@ -19,6 +19,8 @@ import { openSession } from './session.ts';
 import { createTransport } from './transport.ts';
 
 const SEND_EVERY_MS = 5000;
+/** Longer than this, a visitor would not wait. */
+const FLUSH_TIMEOUT_MS = 8000;
 /** A busy page sends earlier, so that little is lost if the page closes. */
 const SEND_AT_BYTES = 256 * 1024;
 /** A fresh copy of the page every few minutes limits the damage from a lost batch. */
@@ -44,6 +46,7 @@ function isVisitorAction(event: eventWithTime): boolean {
 
 export interface Recorder {
   getSessionId: () => string;
+  flush: () => Promise<boolean>;
   stop: () => void;
 }
 
@@ -248,5 +251,12 @@ export function startRecorder(options: ResolvedOptions): Recorder {
     throw error;
   }
 
-  return { getSessionId: session.getId, stop };
+  return {
+    getSessionId: session.getId,
+    flush() {
+      flush();
+      return transport.waitUntilEmpty(FLUSH_TIMEOUT_MS);
+    },
+    stop,
+  };
 }

@@ -27,7 +27,7 @@ flowchart TD
 | `packages/shared`  | Zod schemas and types used by several apps        | M0       |
 | `packages/storage` | Files in S3, for the API and the worker           | M10      |
 | `packages/sdk`     | Recorder, masking and transport                   | M3       |
-| `apps/demo-shop`   | Deliberately broken demo site                     | M11      |
+| `apps/demo-shop`   | A shop that is broken on purpose                  | M11      |
 
 Packages export their TypeScript source directly, so there is no build step between them.
 

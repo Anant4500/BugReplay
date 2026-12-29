@@ -26,6 +26,7 @@ import { createRecordingReader } from './modules/sessions/recording-reader.ts';
 import { createSaveBatch } from './modules/sessions/save-batch.ts';
 import { sessionsRouter } from './modules/sessions/sessions.route.ts';
 import { createSessionsService } from './modules/sessions/sessions.service.ts';
+import { demoRouter } from './modules/share/demo.route.ts';
 import { shareRouter } from './modules/share/share.route.ts';
 import { createShareService } from './modules/share/share.service.ts';
 
@@ -40,6 +41,8 @@ export interface AppOptions {
   limiterStore: LimiterStore;
   ingestUsage: IngestUsage;
   ingestLimits?: IngestLimits;
+  /** The project of the demo shop. Without it, visitors cannot open their own replay. */
+  demoProjectKey?: string | undefined;
   /** Tests use a low value to stay fast. */
   bcryptCost?: number;
 }
@@ -48,14 +51,14 @@ export interface AppOptions {
 export function createApp(options: AppOptions): Express {
   const { webOrigin, jwtSecret, prisma, storage, healthChecks } = options;
   const { limiterStore, ingestUsage, queueErrors, queueDeletion } = options;
-  const { ingestLimits = defaultIngestLimits, bcryptCost = 12 } = options;
+  const { ingestLimits = defaultIngestLimits, bcryptCost = 12, demoProjectKey } = options;
   const accessTokens = createAccessTokens(jwtSecret);
   const authService = createAuthService({ prisma, accessTokens, bcryptCost });
   const access = createProjectAccess(prisma);
   const projectsService = createProjectsService(prisma, access, queueDeletion);
   const reader = createRecordingReader(prisma, storage);
   const sessionsService = createSessionsService(prisma, access, reader, queueDeletion);
-  const shareService = createShareService(prisma, access, reader);
+  const shareService = createShareService(prisma, access, reader, demoProjectKey);
 
   const app = express();
   app.use(helmet());
@@ -94,6 +97,7 @@ export function createApp(options: AppOptions): Express {
   );
   app.use('/api', sessionsRouter(sessionsService, accessTokens));
   app.use('/api', shareRouter({ service: shareService, accessTokens, limiterStore }));
+  if (demoProjectKey) app.use('/api/demo', demoRouter(shareService, limiterStore));
   app.use('/api', errorsRouter(createErrorsService(prisma, access), accessTokens));
 
   app.use((_req, res) => {

@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch --env-file=../../.env src/index.ts",
+    "demo:setup": "tsx --env-file=../../.env scripts/setup-demo.ts",
     "storage:setup": "tsx --env-file=../../.env scripts/setup-storage.ts",
     "typecheck": "tsc"
   },

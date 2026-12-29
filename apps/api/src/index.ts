@@ -25,6 +25,7 @@ const app = createApp({
   storage,
   queueErrors: errorQueue.queueErrors,
   queueDeletion: cleanupQueue.queueDeletion,
+  demoProjectKey: env.DEMO_PROJECT_KEY,
   limiterStore: redisLimiterStore(redis),
   ingestUsage: createIngestUsage(redis),
   healthChecks: {

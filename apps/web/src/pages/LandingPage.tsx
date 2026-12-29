@@ -7,6 +7,8 @@ import { Logo } from '../components/Logo.tsx';
 import { StripChart } from '../components/StripChart.tsx';
 import { exampleErrors, exampleVisit, exampleVisits } from '../lib/example-visits.ts';
 
+const shopUrl = import.meta.env.VITE_DEMO_SHOP_URL as string | undefined;
+
 const wide = 'mx-auto max-w-[77.5rem] px-5 sm:px-8';
 const bigButton = 'min-h-12 px-6 text-base';
 const heading = 'text-3xl font-semibold tracking-tight text-balance sm:text-[2.4rem]/[1.12]';
@@ -163,13 +165,23 @@ export function LandingPage() {
             visitor did, what the console said and which request failed.
           </p>
           <div className="mt-7 flex flex-wrap gap-2.5">
-            <Link to="/register" className={`${buttonClass('primary')} ${bigButton}`}>
+            {shopUrl && (
+              <a href={shopUrl} className={`${buttonClass('primary')} ${bigButton}`}>
+                Break the demo shop
+              </a>
+            )}
+            <Link
+              to="/register"
+              className={`${buttonClass(shopUrl ? 'secondary' : 'primary')} ${bigButton}`}
+            >
               Create account
             </Link>
-            <a href="#example" className={`${buttonClass()} ${bigButton}`}>
-              See an example
-            </a>
           </div>
+          {shopUrl && (
+            <p className="mt-3 text-[15px] text-soft">
+              Break it, and watch your own replay a few seconds later. No account needed.
+            </p>
+          )}
         </section>
         <div className={wide}>
           <ExampleReplay />

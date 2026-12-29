@@ -6,6 +6,11 @@ const apiEnvSchema = storageEnvSchema.safeExtend({
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
   REDIS_URL: z.url({ protocol: /^rediss?$/ }),
   JWT_ACCESS_SECRET: z.string().min(32, 'must be at least 32 characters'),
+  /** The project of the demo shop, if there is one. */
+  DEMO_PROJECT_KEY: z
+    .string()
+    .regex(/^pk_[\w-]+$/, 'must look like pk_…')
+    .optional(),
   API_HOST: z.string().min(1).default('localhost'),
   API_PORT: z.coerce.number().int().min(1).max(65535).default(4000),
   WEB_ORIGIN: z.url({ protocol: /^https?$/ }).refine((url) => URL.parse(url)?.origin === url, {

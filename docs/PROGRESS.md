@@ -24,10 +24,11 @@
 - **M10 Privacy:** deleting recordings and projects, and an hourly cleanup of old data and unused files
 - **Design:** one look with light and dark mode, a landing page, a project overview, a strip for every visit, and "What
   happened" with clicks and opened pages
+- **M11 Demo:** a shop with three bugs, where visitors watch their own replay without an account
 
 ## Next
 
-- **M11 Demo:** a shop with bugs, where visitors watch their own replay
+- **M12 Ship:** load test, AWS, npm, the live link and the README
 
 ## Open points
 

@@ -53,6 +53,14 @@ export function createTransport(options: TransportOptions) {
   const queue: QueuedBatch[] = [];
   let sending = false;
   let stopped = false;
+  /** Called when nothing is waiting any more. */
+  let whenEmpty: (() => void)[] = [];
+
+  function reportEmpty() {
+    if (queue.length > 0) return;
+    whenEmpty.forEach((done) => done());
+    whenEmpty = [];
+  }
 
   function addressFor(isCompressed: boolean): string {
     const url = new URL(options.endpoint);
@@ -86,12 +94,14 @@ export function createTransport(options: TransportOptions) {
   function remove(batch: QueuedBatch) {
     const index = queue.indexOf(batch);
     if (index !== -1) queue.splice(index, 1);
+    reportEmpty();
   }
 
   function stop() {
     if (stopped) return;
     stopped = true;
     queue.length = 0;
+    reportEmpty();
     options.onStop();
   }
 
@@ -133,6 +143,18 @@ export function createTransport(options: TransportOptions) {
       if (stopped) return;
       queue.push({ raw, hasSnapshot });
       void sendAll();
+    },
+
+    /** Resolves to true when everything was sent, or to false after the time or if sending has ended. */
+    waitUntilEmpty(timeoutMs: number): Promise<boolean> {
+      return new Promise((resolve) => {
+        const timer = setTimeout(() => resolve(false), timeoutMs);
+        whenEmpty.push(() => {
+          clearTimeout(timer);
+          resolve(!stopped);
+        });
+        reportEmpty();
+      });
     },
 
     isFull: () => queue.reduce((sum, batch) => sum + sizeOf(batch), 0) >= MAX_QUEUE_BYTES,

@@ -11,12 +11,13 @@
   ],
   "scripts": {
     "postinstall": "npm run generate -w @bugreplay/db",
-    "dev": "npm run setup && concurrently -k -n api,worker,web -c blue,magenta,green \"npm run dev -w @bugreplay/api\" \"npm run dev -w @bugreplay/worker\" \"npm run dev -w @bugreplay/web\"",
+    "dev": "npm run setup && concurrently -k -n api,worker,web,shop -c blue,magenta,green,cyan \"npm run dev -w @bugreplay/api\" \"npm run dev -w @bugreplay/worker\" \"npm run dev -w @bugreplay/web\" \"npm run dev -w @bugreplay/demo-shop\"",
     "setup": "npm run services:up && npm run db:deploy && npm run storage:setup",
     "services:up": "docker compose up -d --wait",
     "services:down": "docker compose down",
     "db:deploy": "npm run migrate:deploy -w @bugreplay/db",
     "db:migrate": "npm run migrate:dev -w @bugreplay/db --",
+    "demo:setup": "npm run demo:setup -w @bugreplay/api --",
     "storage:setup": "npm run storage:setup -w @bugreplay/api",
     "lint": "eslint .",
     "format": "prettier --write .",
@@ -27,7 +28,7 @@
     "test:integration": "vitest run --project integration",
     "test:e2e": "npm run test:e2e -w bugreplay-sdk",
     "test:full": "npm run test:e2e -w @bugreplay/web",
-    "build": "npm run build -w @bugreplay/web"
+    "build": "npm run build -w @bugreplay/web && npm run build -w @bugreplay/demo-shop"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

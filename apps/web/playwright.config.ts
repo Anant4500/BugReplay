@@ -30,6 +30,12 @@ export default defineConfig({
       port: 5183,
     },
     {
+      command: 'vite build --outDir dist-e2e && vite preview --outDir dist-e2e --port 5184',
+      cwd: '../demo-shop',
+      env: e2eEnv,
+      port: 5184,
+    },
+    {
       command: 'vite --config playground/vite.config.ts --port 5189 --bypass-lock',
       cwd: '../../packages/sdk',
       port: 5189,

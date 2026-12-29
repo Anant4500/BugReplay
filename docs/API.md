@@ -117,12 +117,13 @@ The list accepts `status` (`open`, `resolved` or `ignored`) and `cursor`. The ch
 
 ## Sharing
 
-| Method and path                  | Who                | Success                                                |
-| -------------------------------- | ------------------ | ------------------------------------------------------ |
-| `POST /api/sessions/:id/share`   | Every member       | 201 with the secret, once. It replaces an earlier link |
-| `DELETE /api/sessions/:id/share` | Every member       | 204, also if there was no link                         |
-| `GET /api/shared`                | Anyone with a link | 200 with the recording's details                       |
-| `GET /api/shared/chunks`         | Anyone with a link | 200 with download links, like for members              |
+| Method and path                  | Who                       | Success                                                                 |
+| -------------------------------- | ------------------------- | ----------------------------------------------------------------------- |
+| `POST /api/sessions/:id/share`   | Every member              | 201 with the secret, once. It replaces an earlier link                  |
+| `DELETE /api/sessions/:id/share` | Every member              | 204, also if there was no link                                          |
+| `GET /api/shared`                | Anyone with a link        | 200 with the recording's details                                        |
+| `GET /api/shared/chunks`         | Anyone with a link        | 200 with download links, like for members                               |
+| `POST /api/demo/replay`          | Visitors of the demo shop | 201 with the secret of a link for one day. Takes `{ "sessionId": "…" }` |
 
 Creating takes `{ "days": 7 }` with 1, 7 or 14, but a link never outlives its recording. The last two routes need the header
 `Authorization: Share <secret>`. A link that ended, was stopped or never existed gets the same 404.

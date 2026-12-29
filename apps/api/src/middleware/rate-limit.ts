@@ -90,6 +90,11 @@ export function createShareLimiter(store: LimiterStore) {
   return createLimiter(store, 'shared', { windowMs: 15 * MINUTE, limit: 300 });
 }
 
+/** Visitors of the demo shop have no account, so each address gets a small number of replays. */
+export function createDemoLimiter(store: LimiterStore) {
+  return createLimiter(store, 'demo', { windowMs: 15 * MINUTE, limit: 30 });
+}
+
 /** Adding members tells the owner whether an email has an account, so it must not be endless. */
 export function createMemberLimiter(store: LimiterStore) {
   return createLimiter(store, 'add-member', {

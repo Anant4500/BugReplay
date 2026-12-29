@@ -46,3 +46,8 @@ found one test that proved nothing (the project limit in M2).
 
 `design.e2e.ts` opens every page in light and dark mode, on a desktop and a phone. It checks contrast, names and headings with axe (WCAG 2.2 AA),
 and that nothing is wider than the screen.
+
+## Demo shop
+
+`demo.e2e.ts` plays a stranger: it finds each bug and watches the replay. It also checks that nothing is recorded without permission, and that the shop
+works while BugReplay is down.

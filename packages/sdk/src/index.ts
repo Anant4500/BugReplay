@@ -7,6 +7,11 @@ export type { ConsoleLevel, InitOptions } from './options.ts';
 export interface BugReplay {
   /** The id of the current recording, or null if nothing is recorded. */
   getSessionId: () => string | null;
+  /**
+   * Sends everything that is waiting. Resolves to true when the server has it, and to false if that did
+   * not work within a few seconds or nothing is recorded. It never rejects.
+   */
+  flush: () => Promise<boolean>;
   /** Stops recording and gives the browser's functions back. */
   stop: () => void;
 }
@@ -15,6 +20,13 @@ let recorder: Recorder | null = null;
 
 const handle: BugReplay = {
   getSessionId: () => recorder?.getSessionId() ?? null,
+  flush: async () => {
+    try {
+      return (await recorder?.flush()) ?? false;
+    } catch {
+      return false;
+    }
+  },
   stop: () => {
     safely(() => recorder?.stop());
     recorder = null;

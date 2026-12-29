@@ -55,6 +55,33 @@ export function createProjectAccess(prisma: PrismaClient) {
       }
       return share;
     },
+    /**
+     * For visitors of the demo shop, who have no account. Only recordings of that one project can be
+     * opened this way. Their links belong to the owner of the project.
+     */
+    async requireDemoSession(
+      sessionId: string,
+      demoProjectKey: string | undefined,
+    ): Promise<{ projectId: string; ownerId: string }> {
+      const session = demoProjectKey
+        ? await prisma.session.findFirst({
+            where: {
+              id: sessionId,
+              deletedAt: null,
+              project: { publicKey: demoProjectKey, deletedAt: null },
+            },
+            select: {
+              projectId: true,
+              project: {
+                select: { members: { where: { role: 'owner' }, select: { userId: true } } },
+              },
+            },
+          })
+        : null;
+      const owner = session?.project.members[0];
+      if (!session || !owner) throw new AppError('not_found', 'Recording not found');
+      return { projectId: session.projectId, ownerId: owner.userId };
+    },
     /** For errors that are opened by their own id. */
     async requireErrorMember(userId: string, errorId: string): Promise<void> {
       const group = z.uuid().safeParse(errorId).success
