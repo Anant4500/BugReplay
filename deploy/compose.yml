@@ -1,6 +1,7 @@
 # The whole product on one server. Start with setup.sh, which writes .env.
 name: bugreplay-live
 
+# Every part has a maximum for memory, so that one of them can never take the whole server.
 x-common: &common
   restart: unless-stopped
   # Without a limit, logs slowly fill the disk.
@@ -39,7 +40,12 @@ services:
     build:
       context: ..
       target: web
+    mem_limit: 128m
     environment:
+      # Where it listens. Behind another web server, this differs from the public addresses below.
+      SITE_ADDRESS: ${SITE_URL}
+      SHOP_ADDRESS: ${SHOP_URL}
+      FILES_ADDRESS: ${FILES_URL}
       SITE_URL: ${SITE_URL}
       SHOP_URL: ${SHOP_URL}
       FILES_URL: ${FILES_URL}
@@ -72,6 +78,7 @@ services:
 
   api:
     <<: *app
+    mem_limit: 768m
     environment:
       <<: *app-environment
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET}
@@ -97,6 +104,7 @@ services:
 
   worker:
     <<: *app
+    mem_limit: 512m
     environment:
       <<: *app-environment
       SMTP_URL: ${SMTP_URL:-}
@@ -117,6 +125,7 @@ services:
   postgres:
     <<: *common
     image: postgres:18-alpine
+    mem_limit: 512m
     environment:
       POSTGRES_USER: bugreplay
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
@@ -132,6 +141,7 @@ services:
   redis:
     <<: *common
     image: redis:8-alpine
+    mem_limit: 256m
     # BullMQ needs noeviction, otherwise Redis may silently drop jobs.
     command: ['redis-server', '--appendonly', 'yes', '--maxmemory-policy', 'noeviction']
     volumes: ['redis-data:/data']
@@ -145,6 +155,7 @@ services:
   storage:
     <<: *common
     image: chrislusf/seaweedfs:4.59
+    mem_limit: 1g
     command: ['server', '-dir=/data', '-ip.bind=0.0.0.0', '-volume.max=100', '-s3']
     environment:
       AWS_ACCESS_KEY_ID: bugreplay
@@ -164,6 +175,7 @@ services:
   backup:
     <<: *common
     image: postgres:18-alpine
+    mem_limit: 128m
     environment:
       PGHOST: postgres
       PGUSER: bugreplay

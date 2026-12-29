@@ -1,5 +1,12 @@
 # One web server for everything. With an https address, it gets and renews the certificate by itself.
 
+{
+	servers {
+		# Whose word about the visitor's address counts. Without another proxy in front: nobody's.
+		trusted_proxies static {$TRUSTED_PROXY:127.0.0.1}
+	}
+}
+
 (common) {
 	encode zstd gzip
 	header {
@@ -20,7 +27,7 @@
 	}
 }
 
-{$SITE_URL} {
+{$SITE_ADDRESS} {
 	import common
 
 	@api path /api/* /ingest/* /health
@@ -47,7 +54,7 @@
 	}
 }
 
-{$SHOP_URL} {
+{$SHOP_ADDRESS} {
 	import common
 	root * /srv/shop
 	# The replay in the dashboard loads the shop's font and pictures from here.
@@ -65,7 +72,7 @@
 }
 
 # The recordings. Every address needs a signature from the API that ends after five minutes.
-{$FILES_URL} {
+{$FILES_ADDRESS} {
 	header -Server
 	@read method GET HEAD OPTIONS
 	handle @read {

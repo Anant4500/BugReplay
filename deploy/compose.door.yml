@@ -1,0 +1,25 @@
+# For a server that several projects share. One program there, the "door", has the ports 80 and 443 and the
+# certificates, and sends each address to its project. Used when setup.sh is started with --door.
+services:
+  web:
+    ports: !reset []
+    environment:
+      # Without https, because the door has already done that part.
+      SITE_ADDRESS: http://${DOMAIN}
+      SHOP_ADDRESS: http://shop.${DOMAIN}
+      FILES_ADDRESS: http://files.${DOMAIN}
+      # Only the door may say who a visitor is. It always has this address.
+      TRUSTED_PROXY: ${DOOR_ADDRESS:-10.78.0.2}
+    networks:
+      default:
+      door: { aliases: [bugreplay-web] }
+
+  api:
+    environment:
+      # The door, and then our own web server.
+      TRUST_PROXY_HOPS: 2
+
+networks:
+  door:
+    external: true
+    name: ${DOOR_NETWORK:-door}

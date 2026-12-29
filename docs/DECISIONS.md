@@ -295,6 +295,11 @@ Only the shop and the files have their own names.
 
 **The API trusts exactly one proxy.** With zero, all visitors would share one limit. With "all", anyone could invent an address.
 
+**Several projects can share the server.** Then a separate web server, the door, has the ports and certificates, and BugReplay opens no
+port at all. The API then trusts two proxies, and our own web server believes only the door's address.
+
+**Every part has a maximum for memory.** A mistake in one project must not stop the others.
+
 **Creating accounts is closed online.** Only the emails in `OWNER_EMAIL` can register. A public demo with open registration would store data of strangers.
 
 **Storage deletes files after 16 days itself.** Our cleanup does it after 14. The rule matters only if the cleanup is broken.

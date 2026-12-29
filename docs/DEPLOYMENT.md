@@ -68,6 +68,9 @@ Three names must point to the server's address (DNS record type `A`):
 
 Do this first. Without the names, Caddy cannot get certificates.
 
+A free name from [DuckDNS](https://www.duckdns.org) works too. One name such as `bugreplay.duckdns.org` is enough,
+because everything in front of it, such as `shop.`, leads to the same server.
+
 ### 3. Release
 
 On GitHub, open **Actions > Release > Run workflow**. It refuses a version whose tests did not pass, builds the images
@@ -88,6 +91,17 @@ docker compose up -d --wait
 ```
 
 `setup.sh` writes `.env` with new random secrets. Keep a copy of this file in a password manager.
+
+**If several projects share the server**, only one program can have the ports 80 and 443. It is called the door here. It has the
+certificates and sends each address to its project. BugReplay expects it in the Docker network `door` with the address
+`10.78.0.2`. Then the start is:
+
+```sh
+sh setup.sh --door bugreplay.example.com you@example.com
+docker compose up -d --wait
+```
+
+The door must send the three names to `bugreplay-web:80`. All parts of BugReplay together can take at most 3.3 GB of memory.
 
 Open your address, create your account with the email you gave, and connect the demo shop:
 
