@@ -4,6 +4,7 @@ import type { PrismaClient } from '@bugreplay/db';
 import type { IngestBatch } from '@bugreplay/shared';
 import { chunkKey, type ChunkStorage } from '@bugreplay/storage';
 import { AppError } from '../../lib/app-error.ts';
+import { measureActivity } from './activity.ts';
 import { browserName } from './browser-name.ts';
 
 const gzipAsync = promisify(gzip);
@@ -77,7 +78,10 @@ export function createSaveBatch(prisma: PrismaClient, storage: ChunkStorage): Sa
         if (mine === 0) throw taken();
         return false;
       }
-      await tx.chunk.createMany({ data: { sessionId, seq, s3Key, bytes }, skipDuplicates: true });
+      await tx.chunk.createMany({
+        data: { sessionId, seq, s3Key, bytes, ...measureActivity(batch.events) },
+        skipDuplicates: true,
+      });
       return true;
     });
   };

@@ -26,6 +26,7 @@ beforeEach(() => {
     projectId,
     type: 'TypeError',
     message: 'x is undefined',
+    file: 'checkout.js',
     count: 1500,
     status: 'open',
     firstSeenAt: '2026-12-01T10:00:00.000Z',
@@ -71,6 +72,7 @@ test('open errors are listed first, with their count, and lead to their page', a
   await screen.findByRole('heading', { name: 'x is undefined', level: 1 });
   screen.getByText(/Recorded in 40 visits. These are the latest 1./);
   screen.getByText('at pay (checkout.js)');
+  screen.getByText('TypeError in checkout.js');
 });
 
 test('the filter asks the server, and empty lists say what is missing', async () => {
@@ -89,7 +91,7 @@ test('the filter asks the server, and empty lists say what is missing', async ()
 
 test('the link to a recording contains the moment of the error', async () => {
   await openPage(`/errors/${error.id}`);
-  const link = await screen.findByRole('link', { name: 'https://shop.test/cart' });
+  const link = await screen.findByRole('link', { name: 'shop.test/cart' });
   expect(link.getAttribute('href')).toBe(
     `/recordings/${sessionId}?at=${Date.parse('2026-12-02T09:59:58.000Z')}`,
   );

@@ -8,6 +8,7 @@ import { sharedLink } from '../lib/shared.ts';
 import { Button } from './Button.tsx';
 import { ConfirmButton } from './ConfirmButton.tsx';
 import { CopyButton } from './CopyButton.tsx';
+import { Select } from './Select.tsx';
 
 interface ShareBoxProps {
   sessionId: string;
@@ -23,7 +24,7 @@ export function ShareBox({ sessionId, share }: ShareBoxProps) {
   const [link, setLink] = useState<string>();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
-  const [periodId, linkId, boxId] = [useId(), useId(), useId()];
+  const [linkId, boxId] = [useId(), useId()];
   const path = `/api/sessions/${encodeURIComponent(sessionId)}/share`;
 
   function showShare(next: SessionDetail['share']) {
@@ -58,44 +59,37 @@ export function ShareBox({ sessionId, share }: ShareBoxProps) {
   }
 
   const period = (
-    <div>
-      <label htmlFor={periodId} className="block text-sm font-medium">
-        {share ? 'A new link works for' : 'The link works for'}
-      </label>
-      <select
-        id={periodId}
-        value={days}
-        onChange={(event) => setDays(Number(event.target.value))}
-        className="mt-1 h-10.5 rounded-md border border-slate-400 bg-white px-3 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-700"
-      >
-        {SHARE_DAYS.map((value) => (
-          <option key={value} value={value}>
-            {value === 1 ? '1 day' : `${value} days`}
-          </option>
-        ))}
-      </select>
-    </div>
+    <Select
+      label={share ? 'A new link works for' : 'The link works for'}
+      value={days}
+      onChange={(event) => setDays(Number(event.target.value))}
+    >
+      {SHARE_DAYS.map((value) => (
+        <option key={value} value={value}>
+          {value === 1 ? '1 day' : `${value} days`}
+        </option>
+      ))}
+    </Select>
   );
 
   return (
-    <div className="mt-4">
-      <div className="flex flex-wrap items-center gap-3">
+    <>
+      <div className="flex flex-wrap items-center gap-4">
+        {share && <span className="text-soft">Shared until {formatDate(share.expiresAt)}</span>}
         <Button
+          look="primary"
           aria-expanded={isOpen}
           aria-controls={boxId}
           onClick={() => setIsOpen((value) => !value)}
         >
           Share
         </Button>
-        {share && (
-          <span className="text-sm text-slate-600">Shared until {formatDate(share.expiresAt)}</span>
-        )}
       </div>
       <section
         id={boxId}
         hidden={!isOpen}
         aria-label="Share this recording"
-        className="mt-3 max-w-2xl rounded-md border border-slate-300 p-4"
+        className="basis-full rounded-lg border border-line p-5"
       >
         <p>
           Anyone with the link can watch this recording and see its console messages and requests,
@@ -111,18 +105,16 @@ export function ShareBox({ sessionId, share }: ShareBoxProps) {
               readOnly
               value={link}
               onFocus={(event) => event.target.select()}
-              className="mt-1 h-10.5 w-full rounded-md border border-slate-400 bg-slate-50 px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-700"
+              className="mt-1 h-10 w-full rounded-[7px] border border-field bg-sunk px-3"
             />
             <div className="mt-3 flex flex-wrap items-center gap-3">
               <CopyButton key={link} label="Copy link" text={link} />
             </div>
-            <p className="mt-3 text-sm text-slate-600">
-              Copy it now. For safety it is shown only once.
-            </p>
+            <p className="mt-3 text-sm text-soft">Copy it now. For safety it is shown only once.</p>
           </div>
         )}
         {share && !link && (
-          <p className="mt-4 text-slate-600">
+          <p className="mt-4 text-soft">
             This recording has a link. It was shown only once, when it was created. If you lost it,
             create a new one.
           </p>
@@ -153,11 +145,11 @@ export function ShareBox({ sessionId, share }: ShareBoxProps) {
           )}
         </div>
         {error && (
-          <p role="alert" className="mt-3 text-sm text-red-700">
+          <p role="alert" className="mt-3 text-sm text-danger">
             {error}
           </p>
         )}
       </section>
-    </div>
+    </>
   );
 }

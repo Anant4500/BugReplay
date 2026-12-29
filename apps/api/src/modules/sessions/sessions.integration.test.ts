@@ -154,6 +154,7 @@ test('a batch is saved, listed and downloaded exactly as it was sent', async () 
       id: compressed.sessionId,
       startUrl: `${website}/cart`,
       browser: 'Chrome on Windows',
+      strip: { bars: [0], errors: [] },
       startedAt: expect.any(String) as string,
       lastSeenAt: expect.any(String) as string,
     },
@@ -161,8 +162,10 @@ test('a batch is saved, listed and downloaded exactly as it was sent', async () 
   expect(Math.abs(Date.now() - Date.parse(sessions[0]!.startedAt))).toBeLessThan(10_000);
 
   const details = await owner.get(`/sessions/${compressed.sessionId}`);
+  const summary: Partial<(typeof sessions)[number]> = { ...sessions[0] };
+  delete summary.strip;
   expect(sessionDetailSchema.parse(details.body)).toEqual({
-    ...sessions[0],
+    ...summary,
     projectId: id,
     share: null,
     canDelete: true,
@@ -479,4 +482,45 @@ test('a deleted project takes its recordings along and refuses new ones', async 
   expect((await owner.get(`/projects/${id}/sessions`)).status).toBe(404);
   // This answer makes the SDK stop.
   expect((await send(publicKey, { ...batch, seq: 1 })).status).toBe(401);
+});
+
+test('the list shows how busy a visit was and where it broke, without reading the files', async () => {
+  const { owner, id, publicKey } = await setUp();
+  const start = 1766000000000;
+  const click = (ms: number) => ({ type: 3, timestamp: start + ms, data: { source: 2, type: 2 } });
+  const first = makeBatch({
+    events: [
+      { type: 4, timestamp: start, data: {} },
+      click(500),
+      click(600),
+      click(700),
+      click(800),
+    ],
+  });
+  // Arrives first, like a batch that was faster.
+  await send(publicKey, { ...first, seq: 1, events: [click(3000)] });
+  await send(publicKey, first);
+  const group = await prisma.errorGroup.create({
+    data: {
+      projectId: id,
+      fingerprint: 'x',
+      type: 'TypeError',
+      message: 'x',
+      stack: '',
+      firstSeenAt: new Date(),
+      lastSeenAt: new Date(),
+      events: {
+        create: {
+          sessionId: first.sessionId,
+          seq: 1,
+          position: 0,
+          occurredAt: new Date(start + 3100),
+          receivedAt: new Date(),
+        },
+      },
+    },
+  });
+  const { sessions } = await listSessions(owner, id);
+  expect(sessions[0]!.strip).toEqual({ bars: [100, 0, 0, 50], errors: [3] });
+  await prisma.errorGroup.delete({ where: { id: group.id } });
 });

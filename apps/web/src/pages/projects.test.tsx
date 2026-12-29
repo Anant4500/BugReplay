@@ -51,7 +51,8 @@ test('creating a project opens it', async () => {
   await screen.findByText(/You have no projects yet/);
   await userEvent.type(screen.getByLabelText('Name'), '  New shop ');
   await click('Create project');
-  await screen.findByRole('heading', { name: 'New shop', level: 1 });
+  await screen.findByRole('heading', { name: 'Settings', level: 1 });
+  expect(screen.getByLabelText<HTMLInputElement>('Name').value).toBe('New shop');
   screen.getByText('pk_first');
 });
 
@@ -113,7 +114,7 @@ test('a member sees the project without any controls to change it', async () => 
   await screen.findByText('pk_first');
   screen.getByText('https://shop.test');
   const buttons = screen.getAllByRole('button').map((button) => button.textContent);
-  expect(buttons).toEqual(['Log out', 'Copy key', 'Copy code', 'Leave project']);
+  expect(buttons).toEqual(['Menu', 'Log out', 'Copy key', 'Copy code', 'Leave project']);
   expect(screen.queryAllByRole('textbox')).toEqual([]);
 });
 

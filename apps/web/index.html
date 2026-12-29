@@ -3,9 +3,21 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="BugReplay records visits to your website. When an error happens, you watch what led to it."
+    />
     <!-- Replays load images from the recorded websites, which must not learn our addresses. -->
     <meta name="referrer" content="no-referrer" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <title>BugReplay</title>
+    <script>
+      // Before the page is drawn, so that it does not flash in the wrong colours. See lib/theme.ts.
+      try {
+        const theme = localStorage.getItem('bugreplay-theme');
+        if (theme) document.documentElement.dataset.theme = theme;
+      } catch {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

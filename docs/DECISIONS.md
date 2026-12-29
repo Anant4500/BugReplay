@@ -241,3 +241,21 @@ last happened.
 **Sharing links last 14 days at most.** M9 offered 30, but no recording exists that long.
 
 **The storage code is its own package.** The API and the worker both need it.
+
+## Design
+
+**The only strong colour is the bug.** Red marks only what broke. Everything else is black, white and grey.
+
+**Colours have names, and all of them are in `apps/web/src/index.css`.** Tailwind's own colours are switched off. Each name has a
+light and a dark value, so no page contains code for dark mode.
+
+**Activity is counted when a batch is saved.** A list of 25 visits could otherwise need thousands of files from S3. Only the number of actions
+per second is saved. Recordings from before have no strip.
+
+**The timeline is a normal slider under the strip of bars.** Keyboard, touch and screen readers work without extra code.
+
+**New visitors see the landing page without waiting for the API.** The browser remembers after a login that one may exist. This is only a hint and gives no access.
+
+**Fonts are part of the project.** No other company learns who opens the dashboard.
+
+**No component library.** The app needs few components, and each one is small.

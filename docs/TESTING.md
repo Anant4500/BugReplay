@@ -41,3 +41,8 @@ found one test that proved nothing (the project limit in M2).
 | What     | Result                             | How                                            |
 | -------- | ---------------------------------- | ---------------------------------------------- |
 | SDK size | 28.1 KB compressed, 87.3 KB before | `npm run size -w bugreplay-sdk`, December 2026 |
+
+## Design
+
+`design.e2e.ts` opens every page in light and dark mode, on a desktop and a phone. It checks contrast, names and headings with axe (WCAG 2.2 AA),
+and that nothing is wider than the screen.

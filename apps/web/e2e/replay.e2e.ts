@@ -17,9 +17,12 @@ const recorded = (page: Page) => page.frameLocator('[data-testid=stage] iframe')
 const position = (page: Page) => page.getByLabel('Position');
 const seconds = async (page: Page) => Number(await position(page).inputValue()) / 1000;
 
+/** Addresses are shown without "http://". */
+const shopName = shopUrl.replace('http://', '');
+
 async function openRecording(page: Page, id: string, query = '') {
   await page.goto(`/recordings/${id}${query}`);
-  await page.getByRole('region', { name: 'Console and network' }).waitFor();
+  await page.getByRole('region', { name: 'What happened' }).waitFor();
 }
 
 test('a real visit is recorded, stored and played back', async ({ page, context, account }) => {
@@ -46,7 +49,7 @@ test('a real visit is recorded, stored and played back', async ({ page, context,
   await shop.goto('about:blank');
 
   await page.goto(`/projects/${account.projectId}`);
-  await page.getByRole('link', { name: shopUrl }).click();
+  await page.getByRole('link', { name: shopName }).click();
   await expect(recorded(page).locator('h1')).toHaveText('Welcome to the test shop');
   await expect(recorded(page).locator('#cart li')).toHaveCount(0);
 
@@ -61,8 +64,8 @@ test('a real visit is recorded, stored and played back', async ({ page, context,
   await expect(page.getByTestId('error-mark')).toHaveCount(1);
 
   await page.getByRole('button', { name: /^Network/ }).click();
-  await expect(page.getByRole('button', { name: /POST 404 Failed/ })).toContainText(
-    `${shopUrl}/no-such-page`,
+  await expect(page.getByRole('button', { name: /POST .*404 Failed/ })).toContainText(
+    `${shopName}/no-such-page`,
   );
 
   // The visit continues on the second page.
@@ -126,7 +129,7 @@ test('the same error from two visitors is one entry, which leads to its moment',
 
   await page.getByRole('link', { name: 'Cannot pay for :hidden' }).click();
   await expect(page.getByText(/Recorded in 2 visits/)).toBeVisible();
-  await page.getByRole('link', { name: shopUrl }).first().click();
+  await page.getByRole('link', { name: shopName }).first().click();
   // Two seconds before the error: the item is already in the cart, and nothing is broken yet.
   await expect(recorded(page).locator('#cart li')).toHaveText(['Shoes 1']);
   const start = await seconds(page);
@@ -243,7 +246,7 @@ test('T15: nothing inside a recording can run, navigate or reach the dashboard',
   await page.getByRole('button', { name: 'Replay' }).waitFor();
 
   // The tags are shown as text.
-  const panel = page.getByRole('region', { name: 'Console and network' });
+  const panel = page.getByRole('region', { name: 'What happened' });
   await expect(panel).toContainText('<script>top.hacked');
   await page.getByRole('button', { name: /^Network/ }).click();
   await expect(panel).toContainText('<script>top.hacked');
@@ -385,7 +388,7 @@ test('everything works with the keyboard, and it never enters the recorded page'
     );
   }
   expect(visited.join()).not.toMatch(/IFRAME|Trap/);
-  expect(visited.slice(0, 3)).toEqual(['BUTTONShare', 'Position', 'BUTTONPlay']);
+  expect(visited.slice(0, 3)).toEqual(['BUTTONShare', 'Position', 'Play']);
 
   await position(page).focus();
   await page.keyboard.press('ArrowRight');
@@ -465,7 +468,7 @@ test('T12: someone without an account watches a shared recording until it is sto
   context.on('request', (request) => requests.push(request.url()));
   await visitor.goto(link);
   await expect(recorded(visitor).locator('body')).toHaveText('First');
-  await expect(visitor.getByRole('region', { name: 'Console and network' })).toContainText('low');
+  await expect(visitor.getByRole('region', { name: 'What happened' })).toContainText('low');
   await position(visitor).press('End');
   await expect(recorded(visitor).locator('body')).toHaveText('Second');
 
@@ -504,8 +507,8 @@ test('T14: deleting a recording and a project removes the files from S3', async 
   await openRecording(page, first);
   await page.getByRole('button', { name: 'Delete recording' }).click();
   await page.getByRole('button', { name: 'Delete it now' }).click();
-  await expect(page).toHaveURL(new RegExp(`/projects/${projectId}$`));
-  await expect(page.getByRole('link', { name: shopUrl })).toHaveCount(1);
+  await expect(page).toHaveURL(new RegExp(`/projects/${projectId}/recordings$`));
+  await expect(page.getByRole('link', { name: shopName })).toHaveCount(1);
   await expect
     .poll(account.files, { timeout: 10_000 })
     .toEqual([`projects/${projectId}/sessions/${second}/0.json.gz`]);

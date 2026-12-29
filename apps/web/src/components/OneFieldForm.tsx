@@ -65,7 +65,7 @@ export function OneFieldForm(props: OneFieldFormProps) {
         hint={hint}
         onChange={(event) => setValue(event.target.value)}
       />
-      <Button type="submit" look={look} disabled={pending} className="mt-6 py-2.5">
+      <Button type="submit" look={look} disabled={pending} className="mt-[1.6rem]">
         {submitLabel}
       </Button>
     </form>

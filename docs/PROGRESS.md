@@ -22,15 +22,17 @@
   a switch for each member
 - **M9 Sharing:** links that show one recording to people without an account, with an end date and a way to stop them
 - **M10 Privacy:** deleting recordings and projects, and an hourly cleanup of old data and unused files
+- **Design:** one look with light and dark mode, a landing page, a project overview, a strip for every visit, and "What
+  happened" with clicks and opened pages
 
 ## Next
 
-- **Design:** a look of its own for the dashboard, with a landing page
 - **M11 Demo:** a shop with bugs, where visitors watch their own replay
 
 ## Open points
 
 - Errors in recordings from before M7 are not grouped.
+- Recordings from before the design step have no strip.
 - The SDK has no published build yet. That and npm belong to M12.
 - S3's own delete rule, a second safety net, belongs to M12.
 - Emails go to Mailpit until a mail provider is chosen in M12.

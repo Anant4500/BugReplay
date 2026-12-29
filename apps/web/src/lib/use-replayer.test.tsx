@@ -35,6 +35,7 @@ const recording: Recording = {
   events: [event(4, 0), event(2, 0), event(3, DURATION)],
   startMs: 1000,
   durationMs: DURATION,
+  visitor: [],
   console: [],
   requests: [],
   gaps: [],

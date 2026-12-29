@@ -16,7 +16,7 @@ export function CopyButton({ label, text }: { label: string; text: string }) {
   return (
     <>
       <Button onClick={() => void copy()}>{label}</Button>
-      <span role="status" className="text-sm text-slate-600">
+      <span role="status" className="text-sm text-soft">
         {message}
       </span>
     </>

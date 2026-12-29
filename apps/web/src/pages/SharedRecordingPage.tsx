@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { useCallback, useMemo } from 'react';
 import { useLocation } from 'react-router';
+import { Page, PageTitle } from '../components/Page.tsx';
 import { RecordingHeader, RecordingPlayer } from '../components/RecordingPlayer.tsx';
 import { toErrorResponse } from '../lib/api.ts';
 import { formatDate } from '../lib/format-date.ts';
@@ -23,26 +24,32 @@ function SharedRecording({ token }: { token: string }) {
   if (details.isError) {
     const ended = isAxiosError(details.error) && details.error.response?.status === 404;
     return (
-      <>
-        <h1 className="text-2xl font-semibold">
+      <Page narrow>
+        <PageTitle>
           {ended ? 'This link no longer works' : 'This recording could not be loaded'}
-        </h1>
-        <p className="mt-2 text-slate-600">
+        </PageTitle>
+        <p className="mt-2 text-soft">
           {ended
             ? 'It has ended or was stopped. Ask the person who sent it for a new one.'
             : toErrorResponse(details.error).error}
         </p>
-      </>
+      </Page>
     );
   }
-  if (!details.data) return <p role="status">Loading recording…</p>;
+  if (!details.data) {
+    return (
+      <Page>
+        <p role="status">Loading recording…</p>
+      </Page>
+    );
+  }
 
   return (
     <>
-      <RecordingHeader details={details.data} />
-      <p className="mt-1 text-sm text-slate-600">
-        This link works until {formatDate(details.data.expiresAt)}.
-      </p>
+      <RecordingHeader
+        details={details.data}
+        note={<span>This link works until {formatDate(details.data.expiresAt)}</span>}
+      />
       <RecordingPlayer
         queryKey={['shared', token, 'content']}
         getChunks={getChunks}

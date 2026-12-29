@@ -1,14 +1,17 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
-import { Navigate, Outlet, Route, Routes } from 'react-router';
+import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router';
 import { AppShell, PublicShell } from './components/AppShell.tsx';
 import { Button } from './components/Button.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
+import { Page } from './components/Page.tsx';
 import { createQueryClient } from './lib/query-client.ts';
-import { restoreSession, startSession, useSession } from './lib/session.ts';
+import { mayBeSignedIn, restoreSession, startSession, useSession } from './lib/session.ts';
 import { AuthPage } from './pages/AuthPage.tsx';
 import { ErrorPage } from './pages/ErrorPage.tsx';
 import { ErrorsPage } from './pages/ErrorsPage.tsx';
+import { LandingPage } from './pages/LandingPage.tsx';
+import { OverviewPage } from './pages/OverviewPage.tsx';
 import { ProjectLayout } from './pages/ProjectLayout.tsx';
 import { ProjectSettingsPage } from './pages/ProjectSettingsPage.tsx';
 import { ProjectsPage } from './pages/ProjectsPage.tsx';
@@ -22,7 +25,15 @@ const SharedRecordingPage = lazy(() => import('./pages/SharedRecordingPage.tsx')
 function RecordingBoundary({ children }: { children: ReactNode }) {
   return (
     <ErrorBoundary message="This recording cannot be shown. Reload the page to try again.">
-      <Suspense fallback={<p role="status">Loading recording…</p>}>{children}</Suspense>
+      <Suspense
+        fallback={
+          <Page>
+            <p role="status">Loading recording…</p>
+          </Page>
+        }
+      >
+        {children}
+      </Suspense>
     </ErrorBoundary>
   );
 }
@@ -30,14 +41,17 @@ function RecordingBoundary({ children }: { children: ReactNode }) {
 /** Shows its pages only to the right visitors. The API makes the real access decision. */
 function SessionGate({ allow }: { allow: 'signed-in' | 'signed-out' }) {
   const { status } = useSession();
+  const isHome = useLocation().pathname === '/';
   // Here and not when the app starts, so a shared recording never tries to log anyone in.
   useEffect(startSession, []);
   if (status === allow) return <Outlet />;
+  // The home page is also the first page for new visitors. They should not wait for the API.
+  if (isHome && (status === 'signed-out' || !mayBeSignedIn())) return <LandingPage />;
   if (status === 'signed-in') return <Navigate to="/" replace />;
   if (status === 'signed-out') return <Navigate to="/login" replace />;
 
   return (
-    <main className="mx-auto max-w-sm px-6 py-16 text-slate-900">
+    <main className="px-5 py-10 sm:px-12">
       {status === 'loading' ? (
         <p role="status">Loading…</p>
       ) : (
@@ -71,12 +85,11 @@ export function App() {
             <Route index element={<ProjectsPage />} />
             <Route path="errors/:id" element={<ErrorPage />} />
             <Route path="projects/:id" element={<ProjectLayout />}>
-              <Route index element={<RecordingsPage />} />
+              <Route index element={<OverviewPage />} />
+              <Route path="recordings" element={<RecordingsPage />} />
               <Route path="errors" element={<ErrorsPage />} />
               <Route path="settings" element={<ProjectSettingsPage />} />
             </Route>
-          </Route>
-          <Route element={<AppShell wide />}>
             <Route
               path="recordings/:id"
               element={

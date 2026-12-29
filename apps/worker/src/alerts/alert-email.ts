@@ -61,14 +61,14 @@ export function createAlertEmail(data: AlertEmailData): AlertEmail {
 
   const html = `<!doctype html>
 <html lang="en">
-  <body style="margin:0;padding:24px;background:#f8fafc;color:#0f172a;font:16px/1.5 system-ui,sans-serif">
-    <div style="max-width:560px;margin:0 auto;padding:24px;background:#ffffff;border:1px solid #cbd5e1;border-radius:8px">
-      <p style="margin:0;color:#475569">${escapeHtml(what)} in ${escapeHtml(project)}</p>
-      <p style="margin:16px 0 0;color:#b91c1c;font-weight:600">${escapeHtml(type)}</p>
+  <body style="margin:0;padding:24px;background:#f5f6f8;color:#14171f;font:16px/1.5 system-ui,sans-serif">
+    <div style="max-width:560px;padding:24px;background:#ffffff;border:1px solid #e2e5ea;border-radius:10px">
+      <p style="margin:0;color:#596070">${escapeHtml(what)} in ${escapeHtml(project)}</p>
+      <p style="margin:16px 0 0;color:#c92a15;font-weight:600">${escapeHtml(type)}</p>
       <p style="margin:4px 0 0;font-size:18px;font-weight:600;overflow-wrap:anywhere">${escapeHtml(message)}</p>
-      <p style="margin:24px 0 0"><a href="${escapeHtml(data.errorUrl)}" style="display:inline-block;padding:10px 16px;border-radius:6px;background:#1d4ed8;color:#ffffff;text-decoration:none;font-weight:600">Watch it happen</a></p>
+      <p style="margin:24px 0 0"><a href="${escapeHtml(data.errorUrl)}" style="display:inline-block;padding:10px 16px;border-radius:7px;background:#14171f;color:#ffffff;text-decoration:none;font-weight:600">Watch it happen</a></p>
     </div>
-    <p style="max-width:560px;margin:16px auto 0;color:#475569;font-size:13px">${escapeHtml(footer)} <a href="${escapeHtml(data.settingsUrl)}" style="color:#1d4ed8">Switch alerts off</a></p>
+    <p style="max-width:560px;margin:16px 0 0;color:#596070;font-size:13px">${escapeHtml(footer)} <a href="${escapeHtml(data.settingsUrl)}" style="color:#14171f">Switch alerts off</a></p>
   </body>
 </html>`;
 

@@ -6,8 +6,12 @@ import {
 } from '@bugreplay/shared';
 import { useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
+import { Button } from '../components/Button.tsx';
 import { Field } from '../components/Field.tsx';
+import { Logo } from '../components/Logo.tsx';
+import { StripChart } from '../components/StripChart.tsx';
 import { authApi, toErrorResponse } from '../lib/api.ts';
+import { exampleVisit } from '../lib/example-visits.ts';
 import { signedIn } from '../lib/session.ts';
 
 const content = {
@@ -71,51 +75,60 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   }
 
   return (
-    <main className="mx-auto min-h-screen max-w-sm px-6 py-16 text-slate-900">
-      <p className="text-sm font-medium text-slate-600">BugReplay</p>
-      <h1 className="mt-1 text-2xl font-semibold">{text.title}</h1>
-
-      <form
-        ref={form}
-        noValidate
-        onSubmit={(event) => void submit(event)}
-        className="mt-8 space-y-5"
-      >
-        <Field
-          name="email"
-          label="Email"
-          type="email"
-          autoComplete="username"
-          error={fields.email}
-        />
-        <Field
-          name="password"
-          label="Password"
-          type="password"
-          autoComplete={text.autoComplete}
-          error={fields.password}
-          hint={mode === 'register' ? `At least ${PASSWORD_MIN_LENGTH} characters` : undefined}
-        />
-        {problem && (
-          <p role="alert" className="text-sm text-red-700">
-            {problem}
-          </p>
-        )}
-        <button
-          type="submit"
-          disabled={pending}
-          className="w-full rounded-md bg-blue-700 px-4 py-2 font-medium text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-60"
-        >
-          {pending ? text.pending : text.submit}
-        </button>
-      </form>
-
-      <p className="mt-6 text-sm text-slate-600">
-        {text.other.text}{' '}
-        <Link to={text.other.to} className="font-medium text-blue-700 underline">
-          {text.other.link}
+    <div className="grid min-h-screen lg:grid-cols-[minmax(24rem,2fr)_3fr]">
+      <main className="px-5 py-7 sm:px-12">
+        <Link to="/" className="inline-block rounded-sm">
+          <Logo />
         </Link>
-      </p>
-    </main>
+        <div className="mt-16 max-w-sm sm:mt-24">
+          <h1 className="text-3xl font-semibold tracking-tight">{text.title}</h1>
+
+          <form
+            ref={form}
+            noValidate
+            onSubmit={(event) => void submit(event)}
+            className="mt-7 space-y-5"
+          >
+            <Field
+              name="email"
+              label="Email"
+              type="email"
+              autoComplete="username"
+              error={fields.email}
+            />
+            <Field
+              name="password"
+              label="Password"
+              type="password"
+              autoComplete={text.autoComplete}
+              error={fields.password}
+              hint={mode === 'register' ? `At least ${PASSWORD_MIN_LENGTH} characters` : undefined}
+            />
+            {problem && (
+              <p role="alert" className="text-sm text-danger">
+                {problem}
+              </p>
+            )}
+            <Button type="submit" look="primary" disabled={pending} className="min-h-11 w-full">
+              {pending ? text.pending : text.submit}
+            </Button>
+          </form>
+
+          <p className="mt-6 text-soft">
+            {text.other.text}{' '}
+            <Link to={text.other.to} className="font-medium text-ink underline">
+              {text.other.link}
+            </Link>
+          </p>
+        </div>
+      </main>
+      {/* The strip of an invented visit, only to look at. */}
+      <div
+        aria-hidden="true"
+        className="hidden flex-col justify-end border-l border-line bg-side lg:flex"
+      >
+        <StripChart {...exampleVisit} className="h-[38vh] text-ink" />
+      </div>
+    </div>
   );
 }

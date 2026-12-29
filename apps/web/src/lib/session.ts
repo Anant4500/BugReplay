@@ -19,8 +19,29 @@ let refreshing: Promise<string | null> | null = null;
 const listeners = new Set<() => void>();
 const channel = new BroadcastChannel('bugreplay-session');
 
+/** Not a login, only a hint that one may exist. It saves new visitors a wait. */
+const HINT_KEY = 'bugreplay-may-be-signed-in';
+
+function rememberHint(status: Session['status']): void {
+  try {
+    if (status === 'signed-in') localStorage.setItem(HINT_KEY, '1');
+    if (status === 'signed-out') localStorage.removeItem(HINT_KEY);
+  } catch {
+    // Storage can be blocked. Then the home page shows for a moment before the projects.
+  }
+}
+
+export function mayBeSignedIn(): boolean {
+  try {
+    return localStorage.getItem(HINT_KEY) !== null;
+  } catch {
+    return false;
+  }
+}
+
 function setSession(next: Session, token: string | null): void {
   session = next;
+  rememberHint(next.status);
   accessToken = token;
   listeners.forEach((listener) => listener());
 }

@@ -9,6 +9,8 @@ Private data is removed in the visitor's browser, before anything is stored or s
 - Uncaught errors, and console warnings and errors
 - For each request: method, cleaned address, status and duration
 
+- The number of actions in each second, to draw the strip of a visit
+
 ## What is never recorded
 
 - Anything typed. Every value becomes `****`, so even its length is hidden

@@ -3,6 +3,7 @@ import {
   errorListSchema,
   type ErrorDetail,
   type ErrorStatus,
+  type ErrorSummary,
 } from '@bugreplay/shared';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from './api.ts';
@@ -48,6 +49,10 @@ export function useSetErrorStatus() {
     return error;
   };
 }
+
+/** Open, and seen for the first time in the last 24 hours, like the number on the overview. */
+export const isNewError = ({ status, firstSeenAt }: ErrorSummary): boolean =>
+  status === 'open' && Date.now() - Date.parse(firstSeenAt) < 24 * 60 * 60_000;
 
 export const formatCount = (count: number, one: string, many: string): string =>
   `${count.toLocaleString()} ${count === 1 ? one : many}`;

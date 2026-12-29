@@ -18,6 +18,7 @@ import { defaultIngestLimits, type IngestLimits } from './modules/ingest/ingest-
 import type { IngestUsage } from './modules/ingest/ingest-usage.ts';
 import { ingestRouter } from './modules/ingest/ingest.route.ts';
 import { createIngestService } from './modules/ingest/ingest.service.ts';
+import { createOverviewService } from './modules/projects/overview.service.ts';
 import { createProjectAccess } from './modules/projects/project-access.ts';
 import { projectsRouter } from './modules/projects/projects.route.ts';
 import { createProjectsService } from './modules/projects/projects.service.ts';
@@ -84,7 +85,12 @@ export function createApp(options: AppOptions): Express {
   app.use('/api/auth', authRouter({ webOrigin, service: authService, accessTokens, limiterStore }));
   app.use(
     '/api/projects',
-    projectsRouter({ service: projectsService, accessTokens, limiterStore }),
+    projectsRouter({
+      service: projectsService,
+      overview: createOverviewService(prisma, access),
+      accessTokens,
+      limiterStore,
+    }),
   );
   app.use('/api', sessionsRouter(sessionsService, accessTokens));
   app.use('/api', shareRouter({ service: shareService, accessTokens, limiterStore }));

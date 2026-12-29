@@ -21,6 +21,8 @@ export const errorSummarySchema = z.object({
   id: z.uuid(),
   type: z.string(),
   message: z.string(),
+  /** Where it happened, such as "checkout.js", if the stack says so. */
+  file: z.string().nullable(),
   count: z.number().int(),
   status: errorStatusSchema,
   firstSeenAt: z.iso.datetime(),

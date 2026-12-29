@@ -1,1 +1,79 @@
 @import 'tailwindcss';
+/* Our own copies. Loading them from another company would tell it who opens the dashboard. */
+@import '@fontsource-variable/host-grotesk';
+@import '@fontsource-variable/geist-mono';
+
+/*
+ * The whole look in one place. The first colour is for light mode, the second for dark mode.
+ * One rule: "danger" marks only what broke. Everything else is black, white and grey, so a bug is the
+ * first thing that people see.
+ */
+@theme {
+  /* Tailwind's own colours are switched off, so a page can only use the names below. */
+  --color-*: initial;
+
+  --color-page: light-dark(#ffffff, #16181d);
+  --color-side: light-dark(#f5f6f8, #111318);
+  --color-panel: light-dark(#ffffff, #1c1f26);
+  --color-sunk: light-dark(#f5f6f8, #22262e);
+  --color-chosen: light-dark(#e6e8ed, #2a2e38);
+  --color-line: light-dark(#e2e5ea, #2e333d);
+  /* The edge of inputs must be visible on its own, so it is darker than other lines. */
+  --color-field: light-dark(#858d9d, #747c8c);
+
+  --color-ink: light-dark(#14171f, #f0f2f5);
+  --color-soft: light-dark(#596070, #a4abb8);
+  --color-bar: light-dark(#c6cbd5, #4a5160);
+
+  --color-danger: light-dark(#c92a15, #ff7f6c);
+  --color-danger-soft: light-dark(#fdf0ed, #37201d);
+  --color-danger-line: light-dark(#f3c4ba, #6b332a);
+  --color-warn: light-dark(#8f5500, #e9ab4c);
+  --color-good: light-dark(#1a7a48, #5cc48d);
+
+  --color-action: light-dark(#14171f, #f0f2f5);
+  --color-action-hover: light-dark(#333947, #ffffff);
+  --color-on-action: light-dark(#ffffff, #16181d);
+
+  /* The same in both modes: recorded pages, and the dark band of the landing page. */
+  --color-paper: #ffffff;
+  --color-band: light-dark(#14171f, #0d0f13);
+  --color-on-band: #ffffff;
+
+  --font-sans: 'Host Grotesk Variable', system-ui, sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
+}
+
+@layer base {
+  /* Follows the computer's setting. The theme switch sets "data-theme". */
+  :root {
+    color-scheme: light dark;
+  }
+  :root[data-theme='light'] {
+    color-scheme: light;
+  }
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+  }
+  body {
+    background: var(--color-page);
+    color: var(--color-ink);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  /* One look for the keyboard focus everywhere. */
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+  button,
+  select,
+  summary,
+  input[type='checkbox'],
+  input[type='range'] {
+    cursor: pointer;
+  }
+  :disabled {
+    cursor: default;
+  }
+}

@@ -15,9 +15,31 @@ import {
 
 setUpFakeApi();
 
-test('a visitor without a login is sent to the login page', async () => {
+test('a new visitor sees the landing page at once, and other pages ask for a login', async () => {
   await openPage('/');
+  // Without waiting for the API's answer.
+  screen.getByRole('heading', { level: 1, name: 'Stop guessing how it broke. Watch it.' });
+  expect(screen.getAllByRole('link', { name: 'Create account' })[0]!.getAttribute('href')).toBe(
+    '/register',
+  );
+  await waitFor(() => expect(calls).toEqual(['POST /api/auth/refresh']));
+});
+
+test('a page that needs a login leads to the login page', async () => {
+  await openPage(`/projects/${randomUUID()}`);
   await screen.findByRole('heading', { name: 'Log in' });
+});
+
+test('the theme is remembered, and "System" forgets it', async () => {
+  loggedIn();
+  await openPage('/');
+  const theme = await screen.findByLabelText('Theme');
+  await userEvent.selectOptions(theme, 'Dark');
+  expect(document.documentElement.dataset.theme).toBe('dark');
+  expect(localStorage.getItem('bugreplay-theme')).toBe('dark');
+  await userEvent.selectOptions(theme, 'System');
+  expect(document.documentElement.dataset.theme).toBeUndefined();
+  expect(localStorage.getItem('bugreplay-theme')).toBeNull();
 });
 
 test('a reload restores the login from the cookie, and logging out ends it', async () => {
@@ -27,8 +49,9 @@ test('a reload restores the login from the cookie, and logging out ends it', asy
   await screen.findByText(user.email);
 
   await userEvent.click(screen.getByRole('button', { name: 'Log out' }));
-  await screen.findByRole('heading', { name: 'Log in' });
+  await screen.findByRole('heading', { name: /^Stop guessing/ });
   expect(calls).toContain('POST /api/auth/logout');
+  expect(localStorage.getItem('bugreplay-may-be-signed-in')).toBeNull();
 });
 
 test('a failed logout does not pretend that it worked', async () => {
@@ -58,6 +81,7 @@ test('refreshes at the same moment share one request', async () => {
 });
 
 test('a server problem offers a retry and does not log the user out', async () => {
+  loggedIn();
   routes['POST /api/auth/refresh'] = () => ({ status: 500 });
   await openPage('/');
   const retry = await screen.findByRole('button', { name: 'Try again' });

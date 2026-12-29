@@ -41,10 +41,10 @@ export function ConfirmButton(props: ConfirmButtonProps) {
   }
 
   return (
-    <div role="group" aria-label={label} className="rounded-md border border-red-700 p-4">
+    <div role="group" aria-label={label} className="max-w-2xl rounded-lg border border-danger p-4">
       <p>{warning}</p>
       {error && (
-        <p role="alert" className="mt-2 text-sm text-red-700">
+        <p role="alert" className="mt-2 text-sm text-danger">
           {error}
         </p>
       )}

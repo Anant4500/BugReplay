@@ -1,6 +1,7 @@
 import { createProjectSchema } from '@bugreplay/shared';
 import { Link, useNavigate } from 'react-router';
 import { OneFieldForm } from '../components/OneFieldForm.tsx';
+import { Page, PageTitle } from '../components/Page.tsx';
 import { toErrorResponse } from '../lib/api.ts';
 import { useProjectActions, useProjects } from '../lib/projects.ts';
 
@@ -10,26 +11,24 @@ export function ProjectsPage() {
   const navigate = useNavigate();
 
   return (
-    <>
-      <h1 className="text-2xl font-semibold">Projects</h1>
-      <p className="mt-2 text-slate-600">One project for each website you want to record.</p>
+    <Page narrow>
+      <PageTitle>Projects</PageTitle>
+      <p className="mt-1 text-soft">One project for each website you want to record.</p>
 
-      <section className="mt-8" aria-label="Your projects">
+      <section className="mt-7" aria-label="Your projects">
         {error && <p role="alert">{toErrorResponse(error).error}</p>}
         {!projects && !error && <p role="status">Loading projects…</p>}
         {projects?.length === 0 && <p>You have no projects yet. Create the first one below.</p>}
         {projects && projects.length > 0 && (
-          <ul className="divide-y divide-slate-200 border-y border-slate-200">
+          <ul className="border-b border-line">
             {projects.map(({ id, name, role }) => (
-              <li key={id}>
+              <li key={id} className="border-t border-line">
                 <Link
                   to={`/projects/${id}`}
-                  className="flex items-baseline justify-between gap-4 py-4 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-700"
+                  className="flex items-baseline justify-between gap-4 py-4 hover:bg-sunk"
                 >
-                  <span className="min-w-0 font-medium wrap-anywhere">{name}</span>
-                  <span className="text-sm text-slate-600">
-                    {role === 'owner' ? 'Owner' : 'Member'}
-                  </span>
+                  <span className="min-w-0 text-base font-semibold wrap-anywhere">{name}</span>
+                  <span className="text-soft">{role === 'owner' ? 'Owner' : 'Member'}</span>
                 </Link>
               </li>
             ))}
@@ -53,6 +52,6 @@ export function ProjectsPage() {
           }}
         />
       </section>
-    </>
+    </Page>
   );
 }

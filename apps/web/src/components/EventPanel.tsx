@@ -1,22 +1,76 @@
-import { memo, useEffect, useRef, useState, type ReactNode } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { formatClock } from '../lib/format-clock.ts';
-import type { ConsoleEntry, RequestEntry } from '../lib/recording.ts';
+import { shortUrl } from '../lib/format-url.ts';
+import type { ConsoleEntry, RequestEntry, VisitorEntry } from '../lib/recording.ts';
+import { EventLine, eventRowClass } from './EventLine.tsx';
 
 /** Enough for any real visit, and few enough to stay fast. */
 const MAX_ROWS = 1000;
 
-interface TimedListProps<T> {
-  items: T[];
+type Entry = ConsoleEntry | RequestEntry | VisitorEntry;
+
+const levelLabels: Record<string, string> = { error: 'Console error', warn: 'Console warning' };
+
+// Everything here comes from a stranger's page. React writes it as text, so tags inside a message
+// are shown and never run.
+function EntryLine({ entry }: { entry: Entry }) {
+  const time = formatClock(entry.time);
+  if (entry.kind === 'request') {
+    const { method, url, status, ms, failed } = entry;
+    const answer = status === 0 ? 'No answer' : `${status}${failed ? ' Failed' : ''}`;
+    return (
+      <EventLine
+        time={time}
+        icon="request"
+        tone={failed ? 'danger' : 'normal'}
+        title={`${method} ${shortUrl(url)}`}
+        note={`${answer}, ${ms} ms`}
+      />
+    );
+  }
+  if (entry.kind === 'page' || entry.kind === 'click') {
+    return <EventLine time={time} icon={entry.kind} title={entry.text} />;
+  }
+  const { kind, level, text, stack } = entry;
+  if (kind === 'error') {
+    // Chrome starts a stack with the message, which is already shown above it.
+    const places = stack.startsWith(text) ? stack.slice(text.length).trimStart() : stack;
+    const [type, ...message] = text.split(': ');
+    return (
+      <EventLine
+        time={time}
+        icon="error"
+        tone="danger"
+        title={
+          <>
+            <span className="block font-semibold text-danger">{type}</span> {message.join(': ')}
+          </>
+        }
+        stack={places.replace(/^\s+/gm, '')}
+      />
+    );
+  }
+  return (
+    <EventLine
+      time={time}
+      icon="message"
+      tone={level === 'error' ? 'danger' : level === 'warn' ? 'warn' : 'normal'}
+      title={text}
+      note={levelLabels[level] ?? level}
+    />
+  );
+}
+
+interface TimedListProps {
+  entries: Entry[];
   /** The last row that has already happened. */
   currentIndex: number;
   emptyText: string;
   onSelect: (timeMs: number) => void;
-  render: (item: T) => ReactNode;
 }
 
 /** Rows with a time. Choosing one moves the player there. */
-function TimedList<T extends { time: number }>(props: TimedListProps<T>) {
-  const { items, currentIndex, emptyText, onSelect, render } = props;
+function TimedList({ entries, currentIndex, emptyText, onSelect }: TimedListProps) {
   const listRef = useRef<HTMLUListElement>(null);
 
   // Keeps the current row visible by moving only the list, never the whole page.
@@ -30,69 +84,29 @@ function TimedList<T extends { time: number }>(props: TimedListProps<T>) {
     }
   }, [currentIndex]);
 
-  if (items.length === 0) return <p className="p-4 text-slate-600">{emptyText}</p>;
+  if (entries.length === 0) return <p className="p-4 text-soft">{emptyText}</p>;
   return (
     <>
-      <ul ref={listRef} className="max-h-96 overflow-y-auto lg:max-h-[65vh]">
-        {items.slice(0, MAX_ROWS).map((item, index) => (
-          <li key={index} className="border-b border-slate-200 last:border-b-0">
+      <ul ref={listRef} className="max-h-96 overflow-y-auto py-2 lg:max-h-[80vh]">
+        {entries.slice(0, MAX_ROWS).map((entry, index) => (
+          <li key={index}>
+            {/* The dark edge shows where the player is. */}
             <button
               type="button"
               aria-current={index === currentIndex ? 'true' : undefined}
-              onClick={() => onSelect(item.time)}
-              className="flex w-full gap-3 px-4 py-2.5 text-left text-sm hover:bg-slate-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-700 aria-[current=true]:bg-blue-50"
+              onClick={() => onSelect(entry.time)}
+              className={`block w-full text-left hover:bg-sunk focus-visible:-outline-offset-2 aria-[current=true]:shadow-[inset_3px_0_0_var(--color-ink)] ${eventRowClass(entry.kind === 'error')}`}
             >
-              <span className="shrink-0 text-slate-600 tabular-nums">{formatClock(item.time)}</span>
-              <span className="min-w-0 grow">{render(item)}</span>
+              <EntryLine entry={entry} />
             </button>
           </li>
         ))}
       </ul>
-      {items.length > MAX_ROWS && (
-        <p className="border-t border-slate-200 p-4 text-sm text-slate-600">
-          Only the first {MAX_ROWS} of {items.length} are shown.
+      {entries.length > MAX_ROWS && (
+        <p className="border-t border-line p-4 text-sm text-soft">
+          Only the first {MAX_ROWS} of {entries.length} are shown.
         </p>
       )}
-    </>
-  );
-}
-
-const levelLabels: Record<string, string> = { error: 'Error', warn: 'Warning' };
-const levelColors: Record<string, string> = { error: 'text-red-700', warn: 'text-amber-800' };
-
-// Everything here comes from a stranger's page. React writes it as text, so tags inside a message
-// are shown and never run.
-function renderConsoleEntry({ level, text, stack }: ConsoleEntry) {
-  // Chrome starts a stack with the message, which is already shown above it.
-  const places = stack.startsWith(text) ? stack.slice(text.length).trimStart() : stack;
-  return (
-    <>
-      <span className={`font-medium ${levelColors[level] ?? 'text-slate-600'}`}>
-        {levelLabels[level] ?? level}
-      </span>
-      <span className="mt-0.5 block font-mono text-xs/5 wrap-anywhere whitespace-pre-wrap">
-        {text}
-      </span>
-      {places && (
-        <span className="mt-1 block max-h-24 overflow-y-auto font-mono text-xs/5 wrap-anywhere whitespace-pre-wrap text-slate-600">
-          {places}
-        </span>
-      )}
-    </>
-  );
-}
-
-function renderRequest({ method, url, status, ms, failed }: RequestEntry) {
-  return (
-    <>
-      <span className="flex flex-wrap justify-between gap-x-4">
-        <span className={`font-medium ${failed ? 'text-red-700' : 'text-slate-600'}`}>
-          {method} {status === 0 ? 'No answer' : status}
-          {failed && status !== 0 && ' Failed'}
-        </span>
-        <span className="text-slate-600 tabular-nums">{ms} ms</span>
-      </span>
-      <span className="mt-0.5 block font-mono text-xs/5 wrap-anywhere">{url}</span>
     </>
   );
 }
@@ -100,77 +114,83 @@ function renderRequest({ method, url, status, ms, failed }: RequestEntry) {
 const lastBefore = (items: { time: number }[], timeMs: number) =>
   items.findLastIndex((item) => item.time <= timeMs);
 
+type Tab = 'all' | 'console' | 'network';
+
+const emptyTexts: Record<Tab, string> = {
+  all: 'Nothing was recorded.',
+  console: 'No errors or warnings.',
+  network: 'No requests.',
+};
+
 interface PanelViewProps {
-  console: ConsoleEntry[];
-  requests: RequestEntry[];
+  lists: Record<Tab, Entry[]>;
+  allIndex: number;
   consoleIndex: number;
-  requestIndex: number;
+  networkIndex: number;
   onSelect: (timeMs: number) => void;
 }
 
 /** Drawn again only when another row becomes current, and not ten times a second. */
 const PanelView = memo(function PanelView(props: PanelViewProps) {
-  const { console: entries, requests, consoleIndex, requestIndex, onSelect } = props;
-  const [shown, setShown] = useState<'console' | 'network'>('console');
-  const failed = requests.filter((request) => request.failed).length;
+  const { lists, allIndex, consoleIndex, networkIndex, onSelect } = props;
+  const [shown, setShown] = useState<Tab>('all');
+  const failed = lists.network.filter((entry) => entry.kind === 'request' && entry.failed).length;
   const tabs = [
-    { id: 'console', label: `Console (${entries.length})` },
-    { id: 'network', label: `Network (${requests.length}${failed ? `, ${failed} failed` : ''})` },
+    { id: 'all', label: 'Everything' },
+    { id: 'console', label: `Console ${lists.console.length}` },
+    {
+      id: 'network',
+      label: `Network ${lists.network.length}${failed ? `, ${failed} failed` : ''}`,
+    },
   ] as const;
 
   return (
-    <section
-      aria-label="Console and network"
-      className="overflow-hidden rounded-md border border-slate-300"
-    >
-      <div className="flex border-b border-slate-300 bg-slate-50">
+    <section aria-label="What happened" className="border-t border-line lg:border-t-0 lg:border-l">
+      <div className="flex gap-5 border-b border-line px-4">
         {tabs.map(({ id, label }) => (
           <button
             key={id}
             type="button"
             aria-pressed={shown === id}
             onClick={() => setShown(id)}
-            className="grow px-3 py-2.5 text-sm font-medium text-slate-600 hover:text-slate-900 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-700 aria-pressed:bg-white aria-pressed:text-slate-900"
+            className="-mb-px min-h-12 border-b-2 border-transparent text-soft hover:text-ink focus-visible:-outline-offset-2 aria-pressed:border-ink aria-pressed:font-semibold aria-pressed:text-ink"
           >
             {label}
           </button>
         ))}
       </div>
-      {shown === 'console' ? (
-        <TimedList
-          items={entries}
-          currentIndex={consoleIndex}
-          emptyText="No errors or warnings."
-          onSelect={onSelect}
-          render={renderConsoleEntry}
-        />
-      ) : (
-        <TimedList
-          items={requests}
-          currentIndex={requestIndex}
-          emptyText="No requests."
-          onSelect={onSelect}
-          render={renderRequest}
-        />
-      )}
+      <TimedList
+        key={shown}
+        entries={lists[shown]}
+        currentIndex={{ all: allIndex, console: consoleIndex, network: networkIndex }[shown]}
+        emptyText={emptyTexts[shown]}
+        onSelect={onSelect}
+      />
     </section>
   );
 });
 
 interface EventPanelProps {
+  visitor: VisitorEntry[];
   console: ConsoleEntry[];
   requests: RequestEntry[];
   timeMs: number;
   onSelect: (timeMs: number) => void;
 }
 
-export function EventPanel({ console: entries, requests, timeMs, onSelect }: EventPanelProps) {
+export function EventPanel(props: EventPanelProps) {
+  const { visitor, console: messages, requests, timeMs, onSelect } = props;
+  const lists = useMemo(() => {
+    // At the same moment, the action of the visitor comes first and its result after it.
+    const all = [...visitor, ...messages, ...requests].sort((a, b) => a.time - b.time);
+    return { all, console: messages, network: requests };
+  }, [visitor, messages, requests]);
   return (
     <PanelView
-      console={entries}
-      requests={requests}
-      consoleIndex={lastBefore(entries, timeMs)}
-      requestIndex={lastBefore(requests, timeMs)}
+      lists={lists}
+      allIndex={lastBefore(lists.all, timeMs)}
+      consoleIndex={lastBefore(messages, timeMs)}
+      networkIndex={lastBefore(requests, timeMs)}
       onSelect={onSelect}
     />
   );

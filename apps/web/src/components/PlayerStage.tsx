@@ -16,7 +16,7 @@ export function PlayerStage({ rootRef, size }: PlayerStageProps) {
     const frame = frameRef.current;
     if (!frame) return;
     const observer = new ResizeObserver(() => {
-      setSpace({ width: frame.clientWidth, height: window.innerHeight * 0.65 });
+      setSpace({ width: frame.clientWidth, height: window.innerHeight * 0.62 });
     });
     observer.observe(frame);
     return () => observer.disconnect();
@@ -26,7 +26,7 @@ export function PlayerStage({ rootRef, size }: PlayerStageProps) {
   return (
     <div
       ref={frameRef}
-      className="flex min-h-40 justify-center overflow-hidden rounded-md border border-slate-300 bg-slate-100"
+      className="flex min-h-40 justify-center overflow-hidden rounded-lg border border-line bg-sunk"
     >
       <div style={size ? { width: size.width * scale, height: size.height * scale } : undefined}>
         {/* Inert: the page is a picture of the past, so nobody should tab into it or click it. */}
@@ -34,7 +34,7 @@ export function PlayerStage({ rootRef, size }: PlayerStageProps) {
           ref={rootRef}
           inert
           data-testid="stage"
-          className="origin-top-left bg-white [&_iframe]:border-0"
+          className="origin-top-left bg-paper [&_iframe]:border-0"
           style={size ? { width: size.width, transform: `scale(${scale})` } : undefined}
         />
       </div>

@@ -69,12 +69,14 @@ The index on `project_id`, `started_at` and `id` matches the order of the record
 
 One row is one saved batch.
 
-| Column       | Notes                                            |
-| ------------ | ------------------------------------------------ |
-| `session_id` | First half of the primary key                    |
-| `seq`        | Second half. The batch's number, from 0 to 4,999 |
-| `s3_key`     | Name of the file in S3                           |
-| `bytes`      | Size of the file, compressed                     |
+| Column       | Notes                                                                   |
+| ------------ | ----------------------------------------------------------------------- |
+| `session_id` | First half of the primary key                                           |
+| `seq`        | Second half. The batch's number, from 0 to 4,999                        |
+| `s3_key`     | Name of the file in S3                                                  |
+| `bytes`      | Size of the file, compressed                                            |
+| `started_at` | Time of its first event, by the visitor's clock                         |
+| `activity`   | Number of actions in each second after that. For the strips in the list |
 
 ## error_groups
 

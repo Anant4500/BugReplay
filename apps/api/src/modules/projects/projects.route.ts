@@ -2,6 +2,7 @@ import {
   addMemberSchema,
   alertSettingsSchema,
   createProjectSchema,
+  overviewQuerySchema,
   updateProjectSchema,
 } from '@bugreplay/shared';
 import express, { Router } from 'express';
@@ -9,16 +10,18 @@ import { parseInput } from '../../lib/parse-input.ts';
 import { createMemberLimiter, type LimiterStore } from '../../middleware/rate-limit.ts';
 import { currentUserId, requireAuth } from '../../middleware/require-auth.ts';
 import type { AccessTokens } from '../auth/access-token.ts';
+import type { OverviewService } from './overview.service.ts';
 import type { ProjectsService } from './projects.service.ts';
 
 interface ProjectsRouterOptions {
   service: ProjectsService;
+  overview: OverviewService;
   accessTokens: AccessTokens;
   limiterStore: LimiterStore;
 }
 
 export function projectsRouter(options: ProjectsRouterOptions): Router {
-  const { service, accessTokens, limiterStore } = options;
+  const { service, overview, accessTokens, limiterStore } = options;
   const router = Router();
 
   router.use((_req, res, next) => {
@@ -39,6 +42,11 @@ export function projectsRouter(options: ProjectsRouterOptions): Router {
 
   router.get('/:id', async (req, res) => {
     res.json(await service.getProject(currentUserId(req), req.params.id));
+  });
+
+  router.get('/:id/overview', async (req, res) => {
+    const { timeZone } = parseInput(overviewQuerySchema, req.query);
+    res.json(await overview.getOverview(currentUserId(req), req.params.id, timeZone));
   });
 
   router.patch('/:id', async (req, res) => {

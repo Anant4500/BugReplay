@@ -49,17 +49,18 @@ A password needs at least 10 characters and at most 72 bytes.
 Every route needs an access token. Someone who is not a member gets the same 404 as for a project that
 does not exist.
 
-| Method and path                            | Who                          | Success                                    |
-| ------------------------------------------ | ---------------------------- | ------------------------------------------ |
-| `GET /api/projects`                        | Any user                     | 200, `{ "projects": [] }`                  |
-| `POST /api/projects`                       | Any user                     | 201 with the project                       |
-| `GET /api/projects/:id`                    | Members                      | 200 with the project                       |
-| `PATCH /api/projects/:id`                  | Owner                        | 200 with the project                       |
-| `DELETE /api/projects/:id`                 | Owner                        | 204. The data is removed in the background |
-| `PATCH /api/projects/:id/alerts`           | Every member, for themselves | 200 with the project                       |
-| `POST /api/projects/:id/rotate-key`        | Owner                        | 200 with the project                       |
-| `POST /api/projects/:id/members`           | Owner                        | 201 with the project                       |
-| `DELETE /api/projects/:id/members/:userId` | Owner, or members themselves | 204                                        |
+| Method and path                            | Who                          | Success                                                                              |
+| ------------------------------------------ | ---------------------------- | ------------------------------------------------------------------------------------ |
+| `GET /api/projects`                        | Any user                     | 200, `{ "projects": [] }`                                                            |
+| `POST /api/projects`                       | Any user                     | 201 with the project                                                                 |
+| `GET /api/projects/:id`                    | Members                      | 200 with the project                                                                 |
+| `PATCH /api/projects/:id`                  | Owner                        | 200 with the project                                                                 |
+| `GET /api/projects/:id/overview`           | Every member                 | 200 with the last 14 days, open and new errors. `timeZone` decides when a day starts |
+| `DELETE /api/projects/:id`                 | Owner                        | 204. The data is removed in the background                                           |
+| `PATCH /api/projects/:id/alerts`           | Every member, for themselves | 200 with the project                                                                 |
+| `POST /api/projects/:id/rotate-key`        | Owner                        | 200 with the project                                                                 |
+| `POST /api/projects/:id/members`           | Owner                        | 201 with the project                                                                 |
+| `DELETE /api/projects/:id/members/:userId` | Owner, or members themselves | 204                                                                                  |
 
 - Create takes `{ "name": "My shop" }`.
 - Change takes `name`, `allowedOrigins`, or both. `allowedOrigins` replaces the whole list.

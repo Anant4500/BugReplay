@@ -10,9 +10,12 @@ import {
 import type { QueueDeletion } from '../../lib/cleanup-queue.ts';
 import { decodeCursor, encodeCursor } from '../../lib/cursor.ts';
 import type { ProjectAccess } from '../projects/project-access.ts';
+import { buildStrip } from './activity.ts';
 import type { RecordingReader } from './recording-reader.ts';
 
 export const SESSIONS_PER_PAGE = 25;
+/** More would only draw the same bars again. */
+const ERRORS_PER_STRIP = 200;
 
 /** Without this, "%" and "_" in the search text would match anything. */
 const escapeLike = (text: string) => text.replace(/[\\%_]/g, '\\$&');
@@ -44,7 +47,15 @@ export function createSessionsService(
             OR: [{ startedAt: { lt: last.time } }, { startedAt: last.time, id: { lt: last.id } }],
           }),
         },
-        select: { id: true, startedAt: true, lastSeenAt: true, startUrl: true, browser: true },
+        select: {
+          id: true,
+          startedAt: true,
+          lastSeenAt: true,
+          startUrl: true,
+          browser: true,
+          chunks: { select: { startedAt: true, activity: true } },
+          errors: { select: { occurredAt: true }, take: ERRORS_PER_STRIP },
+        },
         orderBy: [{ startedAt: 'desc' }, { id: 'desc' }],
         // One more than a page, to see whether there is a next one.
         take: SESSIONS_PER_PAGE + 1,
@@ -52,8 +63,12 @@ export function createSessionsService(
       const page = rows.slice(0, SESSIONS_PER_PAGE);
       const end = rows.length > SESSIONS_PER_PAGE ? page.at(-1) : undefined;
       return {
-        sessions: page.map(({ startedAt, lastSeenAt, ...session }) => ({
+        sessions: page.map(({ startedAt, lastSeenAt, chunks, errors, ...session }) => ({
           ...session,
+          strip: buildStrip(
+            chunks,
+            errors.map((error) => error.occurredAt),
+          ),
           startedAt: startedAt.toISOString(),
           lastSeenAt: lastSeenAt.toISOString(),
         })),

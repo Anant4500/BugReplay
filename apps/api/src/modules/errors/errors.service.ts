@@ -1,25 +1,41 @@
 import type { PrismaClient } from '@bugreplay/db';
-import type { ErrorDetail, ErrorList, ErrorQuery, ErrorStatus } from '@bugreplay/shared';
+import type {
+  ErrorDetail,
+  ErrorList,
+  ErrorQuery,
+  ErrorStatus,
+  ErrorSummary,
+} from '@bugreplay/shared';
 import { decodeCursor, encodeCursor } from '../../lib/cursor.ts';
 import type { ProjectAccess } from '../projects/project-access.ts';
+import { errorFile } from './error-file.ts';
 
 export const ERRORS_PER_PAGE = 25;
 const SESSIONS_SHOWN = 20;
 /** Enough to find 20 different visits, even if one visitor hit the error many times. */
 const EVENTS_SEARCHED = 500;
 
-const summaryFields = {
+export const summaryFields = {
   id: true,
   type: true,
   message: true,
+  // Only to find the file. A list never contains it.
+  stack: true,
   count: true,
   status: true,
   firstSeenAt: true,
   lastSeenAt: true,
 } as const;
 
-const withTextDates = <T extends { firstSeenAt: Date; lastSeenAt: Date }>(row: T) => ({
+type ErrorRow = Omit<ErrorSummary, 'file' | 'firstSeenAt' | 'lastSeenAt'> & {
+  stack: string;
+  firstSeenAt: Date;
+  lastSeenAt: Date;
+};
+
+export const toErrorSummary = ({ stack, ...row }: ErrorRow): ErrorSummary => ({
   ...row,
+  file: errorFile(stack),
   firstSeenAt: row.firstSeenAt.toISOString(),
   lastSeenAt: row.lastSeenAt.toISOString(),
 });
@@ -32,7 +48,7 @@ export function createErrorsService(prisma: PrismaClient, access: ProjectAccess)
     const [group, events, [visits]] = await Promise.all([
       prisma.errorGroup.findUniqueOrThrow({
         where: { id: errorId },
-        select: { ...summaryFields, projectId: true, stack: true },
+        select: { ...summaryFields, projectId: true },
       }),
       prisma.errorEvent.findMany({
         where: { groupId: errorId, session: { deletedAt: null } },
@@ -57,7 +73,9 @@ export function createErrorsService(prisma: PrismaClient, access: ProjectAccess)
       if (!latest.has(event.sessionId)) latest.set(event.sessionId, event);
     }
     return {
-      ...withTextDates(group),
+      ...toErrorSummary(group),
+      projectId: group.projectId,
+      stack: group.stack,
       sessionCount: visits?.count ?? 0,
       sessions: [...latest.values()].slice(0, SESSIONS_SHOWN).map((event) => ({
         sessionId: event.sessionId,
@@ -94,7 +112,7 @@ export function createErrorsService(prisma: PrismaClient, access: ProjectAccess)
       const page = rows.slice(0, ERRORS_PER_PAGE);
       const end = rows.length > ERRORS_PER_PAGE ? page.at(-1) : undefined;
       return {
-        errors: page.map(withTextDates),
+        errors: page.map(toErrorSummary),
         nextCursor: end ? encodeCursor({ time: end.lastSeenAt, id: end.id }) : null,
       };
     },

@@ -3,9 +3,13 @@ import { isAxiosError } from 'axios';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { Button } from '../components/Button.tsx';
+import { describeError } from '../components/ErrorRow.tsx';
+import { Page, PageProblem } from '../components/Page.tsx';
+import { useShellProject } from '../components/shell-project.ts';
 import { toErrorResponse } from '../lib/api.ts';
 import { formatCount, statusLabels, useError, useSetErrorStatus } from '../lib/errors.ts';
-import { formatDate } from '../lib/format-date.ts';
+import { formatAgo, formatDate } from '../lib/format-date.ts';
+import { shortUrl } from '../lib/format-url.ts';
 
 const actions: Record<ErrorStatus, { label: string; status: ErrorStatus }[]> = {
   open: [
@@ -20,6 +24,12 @@ const explanations: Record<ErrorStatus, string> = {
   open: 'Mark it as resolved after fixing it. If it happens again, it opens by itself.',
   resolved: 'If it happens again, it opens by itself.',
   ignored: 'It is still counted, but it stays out of the list of open errors.',
+};
+
+const statusColors: Record<ErrorStatus, string> = {
+  open: 'text-danger',
+  resolved: 'text-good',
+  ignored: '',
 };
 
 function StatusSection({ error }: { error: ErrorDetail }) {
@@ -40,20 +50,27 @@ function StatusSection({ error }: { error: ErrorDetail }) {
   }
 
   return (
-    <section aria-label="Status" className="mt-6">
-      <p role="status">
-        <span className="font-medium">{statusLabels[error.status]}.</span>{' '}
-        <span className="text-slate-600">{explanations[error.status]}</span>
-      </p>
-      <div className="mt-3 flex flex-wrap gap-3">
-        {actions[error.status].map(({ label, status }) => (
-          <Button key={status} disabled={pending} onClick={() => void change(status)}>
+    <section aria-label="Status" className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
+      <div className="flex flex-wrap gap-2">
+        {actions[error.status].map(({ label, status }, index) => (
+          <Button
+            key={status}
+            look={index === 0 ? 'primary' : 'secondary'}
+            disabled={pending}
+            onClick={() => void change(status)}
+          >
             {label}
           </Button>
         ))}
       </div>
+      <p role="status" className="min-w-0 grow basis-72">
+        <span className={`font-semibold ${statusColors[error.status]}`}>
+          {statusLabels[error.status]}.
+        </span>{' '}
+        <span className="text-soft">{explanations[error.status]}</span>
+      </p>
       {problem && (
-        <p role="alert" className="mt-2 text-sm text-red-700">
+        <p role="alert" className="basis-full text-sm text-danger">
           {problem}
         </p>
       )}
@@ -64,11 +81,11 @@ function StatusSection({ error }: { error: ErrorDetail }) {
 function VisitsSection({ error }: { error: ErrorDetail }) {
   const { sessions, sessionCount } = error;
   return (
-    <section aria-labelledby="visits" className="mt-10 border-t border-slate-200 pt-6">
+    <section aria-labelledby="visits" className="mt-10">
       <h2 id="visits" className="text-lg font-semibold">
         Watch it happen
       </h2>
-      <p className="mt-1 text-slate-600">
+      <p className="mt-0.5 mb-3 text-soft">
         {sessions.length === 0
           ? 'The recordings with this error were deleted.'
           : `Recorded in ${formatCount(sessionCount, 'visit', 'visits')}.${
@@ -76,19 +93,22 @@ function VisitsSection({ error }: { error: ErrorDetail }) {
             } The replay starts two seconds before the error.`}
       </p>
       {sessions.length > 0 && (
-        <ul className="mt-4 divide-y divide-slate-200 border-y border-slate-200">
+        <ul className="border-b border-line">
           {sessions.map(({ sessionId, startUrl, browser, occurredAt, receivedAt }) => (
-            <li key={sessionId} className="relative py-3 hover:bg-slate-50">
+            <li
+              key={sessionId}
+              className="relative flex flex-wrap items-baseline gap-x-8 gap-y-1 border-t border-line py-3 hover:bg-sunk"
+            >
               <Link
                 to={`/recordings/${sessionId}?at=${Date.parse(occurredAt)}`}
-                className="font-medium wrap-anywhere after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-blue-700"
+                className="min-w-0 grow basis-60 font-semibold wrap-anywhere after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-ink"
               >
-                {startUrl || 'Unknown page'}
+                {shortUrl(startUrl)}
               </Link>
-              <p className="mt-1 flex flex-wrap gap-x-5 gap-y-1 text-sm text-slate-600">
-                <time dateTime={receivedAt}>{formatDate(receivedAt)}</time>
-                <span>{browser}</span>
-              </p>
+              <span className="w-40 text-soft">{browser}</span>
+              <time dateTime={receivedAt} className="w-44 text-soft">
+                {formatDate(receivedAt)}
+              </time>
             </li>
           ))}
         </ul>
@@ -100,62 +120,73 @@ function VisitsSection({ error }: { error: ErrorDetail }) {
 export function ErrorPage() {
   const { id = '' } = useParams();
   const { data: error, error: problem } = useError(id);
+  useShellProject(error?.projectId);
 
   if (problem) {
     const missing = isAxiosError(problem) && problem.response?.status === 404;
     return (
-      <>
-        <h1 className="text-2xl font-semibold">
-          {missing ? 'Error not found' : 'This error could not be loaded'}
-        </h1>
-        <p className="mt-2 text-slate-600">
-          {missing
+      <PageProblem
+        title={missing ? 'Error not found' : 'This error could not be loaded'}
+        text={
+          missing
             ? 'It does not exist, or you do not have access to it.'
-            : toErrorResponse(problem).error}
-        </p>
-        <Link to="/" className="mt-6 inline-block font-medium text-blue-700 underline">
-          All projects
-        </Link>
-      </>
+            : toErrorResponse(problem).error
+        }
+      />
     );
   }
-  if (!error) return <p role="status">Loading error…</p>;
+  if (!error) {
+    return (
+      <Page>
+        <p role="status">Loading error…</p>
+      </Page>
+    );
+  }
 
   return (
-    <>
-      <Link
-        to={`/projects/${error.projectId}/errors`}
-        className="text-sm font-medium text-blue-700 underline"
-      >
-        All errors
-      </Link>
-      <p className="mt-3 text-sm font-medium wrap-anywhere text-red-700">{error.type}</p>
-      <h1 className="text-xl font-semibold wrap-anywhere">{error.message || error.type}</h1>
-      <p className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm text-slate-600">
-        <span>{formatCount(error.count, 'time', 'times')}</span>
-        <span>
-          First seen <time dateTime={error.firstSeenAt}>{formatDate(error.firstSeenAt)}</time>
-        </span>
-        <span>
-          Last seen <time dateTime={error.lastSeenAt}>{formatDate(error.lastSeenAt)}</time>
-        </span>
-      </p>
-      <StatusSection error={error} />
-      <VisitsSection error={error} />
-      {error.stack && (
-        <section aria-labelledby="stack" className="mt-10 border-t border-slate-200 pt-6">
-          <h2 id="stack" className="text-lg font-semibold">
-            Where in the code
-          </h2>
-          <pre
-            tabIndex={0}
-            aria-labelledby="stack"
-            className="mt-4 overflow-x-auto rounded-md bg-slate-100 p-4 font-mono text-sm focus-visible:outline-2 focus-visible:outline-blue-700"
-          >
-            {error.stack}
-          </pre>
-        </section>
-      )}
-    </>
+    <Page>
+      <div className="max-w-5xl">
+        <Link
+          to={`/projects/${error.projectId}/errors`}
+          className="text-sm text-soft hover:underline"
+        >
+          All errors
+        </Link>
+        <p className="mt-3 font-semibold wrap-anywhere text-danger">{describeError(error)}</p>
+        <h1 className="mt-0.5 text-2xl font-semibold tracking-tight wrap-anywhere">
+          {error.message || error.type}
+        </h1>
+        <p className="mt-2 flex flex-wrap gap-x-5 text-soft">
+          <strong className="font-semibold text-ink">
+            {formatCount(error.count, 'time', 'times')}
+          </strong>
+          <span>
+            Last seen{' '}
+            <time dateTime={error.lastSeenAt} title={formatDate(error.lastSeenAt)}>
+              {formatAgo(error.lastSeenAt)}
+            </time>
+          </span>
+          <span>
+            First seen <time dateTime={error.firstSeenAt}>{formatDate(error.firstSeenAt)}</time>
+          </span>
+        </p>
+        <StatusSection error={error} />
+        {error.stack && (
+          <section aria-labelledby="stack" className="mt-9">
+            <h2 id="stack" className="text-lg font-semibold">
+              Where in the code
+            </h2>
+            <pre
+              tabIndex={0}
+              aria-labelledby="stack"
+              className="mt-3 overflow-x-auto rounded-lg border border-danger-line bg-danger-soft px-4 py-3.5 font-mono text-[13px]/6"
+            >
+              {error.stack}
+            </pre>
+          </section>
+        )}
+        <VisitsSection error={error} />
+      </div>
+    </Page>
   );
 }

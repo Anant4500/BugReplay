@@ -1,13 +1,19 @@
 import type { ButtonHTMLAttributes } from 'react';
 
 const styles = {
-  primary: 'bg-blue-700 text-white hover:bg-blue-800',
-  secondary: 'border border-slate-400 bg-white hover:bg-slate-100',
-  danger: 'bg-red-700 text-white hover:bg-red-800',
+  primary: 'border-action bg-action text-on-action hover:border-action-hover hover:bg-action-hover',
+  secondary: 'border-line bg-panel text-ink hover:border-field',
+  danger: 'border-danger bg-danger text-page hover:opacity-90',
 };
 
+export type ButtonLook = keyof typeof styles;
+
+/** Also for links that look like buttons. */
+export const buttonClass = (look: ButtonLook = 'secondary') =>
+  `inline-flex min-h-10 shrink-0 items-center justify-center rounded-[7px] border px-4 text-[15px] font-semibold ${styles[look]}`;
+
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  look?: keyof typeof styles;
+  look?: ButtonLook;
 }
 
 export function Button({ look = 'secondary', className = '', ...props }: ButtonProps) {
@@ -15,7 +21,7 @@ export function Button({ look = 'secondary', className = '', ...props }: ButtonP
     <button
       type="button"
       {...props}
-      className={`shrink-0 rounded-md px-3 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-60 ${styles[look]} ${className}`}
+      className={`${buttonClass(look)} disabled:opacity-60 ${className}`}
     />
   );
 }

@@ -3,7 +3,9 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { Link, useNavigate, useParams } from 'react-router';
 import { ConfirmButton } from '../components/ConfirmButton.tsx';
+import { Page, PageProblem } from '../components/Page.tsx';
 import { RecordingHeader, RecordingPlayer } from '../components/RecordingPlayer.tsx';
+import { useShellProject } from '../components/shell-project.ts';
 import { ShareBox } from '../components/ShareBox.tsx';
 import { api, toErrorResponse } from '../lib/api.ts';
 import { formatDate } from '../lib/format-date.ts';
@@ -16,20 +18,20 @@ function KeptUntil({ details }: { details: SessionDetail }) {
 
   async function remove() {
     await api.delete(`/api/sessions/${encodeURIComponent(id)}`);
-    await navigate(`/projects/${projectId}`, { replace: true });
+    await navigate(`/projects/${projectId}/recordings`, { replace: true });
     queryClient.removeQueries({ queryKey: recordingKey(id) });
     // The list and the errors that led to this recording.
     await queryClient.invalidateQueries();
   }
 
   return (
-    <section aria-label="Storage" className="mt-10 border-t border-slate-200 pt-6">
-      <p className="text-slate-600">
+    <section aria-label="Storage" className="border-t border-line px-4 py-6 sm:px-7">
+      <p className="text-soft">
         Kept until <time dateTime={keptUntil}>{formatDate(keptUntil)}</time>, then it is deleted
         automatically.
       </p>
       {canDelete && (
-        <div className="mt-4 max-w-2xl">
+        <div className="mt-4">
           <ConfirmButton
             label="Delete recording"
             warning="It disappears for everyone at once, also for people with a link. This cannot be undone."
@@ -49,37 +51,44 @@ function MemberRecording({ id }: { id: string }) {
     queryKey: recordingKey(id),
     queryFn: async () => sessionDetailSchema.parse((await api.get<unknown>(path)).data),
   });
+  useShellProject(details.data?.projectId);
 
   if (details.isError) {
     const missing = isAxiosError(details.error) && details.error.response?.status === 404;
     return (
-      <>
-        <h1 className="text-2xl font-semibold">
-          {missing ? 'Recording not found' : 'This recording could not be loaded'}
-        </h1>
-        <p className="mt-2 text-slate-600">
-          {missing
+      <PageProblem
+        title={missing ? 'Recording not found' : 'This recording could not be loaded'}
+        text={
+          missing
             ? 'It does not exist, or you do not have access to it.'
-            : toErrorResponse(details.error).error}
-        </p>
-        <Link to="/" className="mt-6 inline-block font-medium text-blue-700 underline">
-          All projects
-        </Link>
-      </>
+            : toErrorResponse(details.error).error
+        }
+      />
     );
   }
-  if (!details.data) return <p role="status">Loading recording…</p>;
+  if (!details.data) {
+    return (
+      <Page>
+        <p role="status">Loading recording…</p>
+      </Page>
+    );
+  }
 
   return (
     <>
-      <Link
-        to={`/projects/${details.data.projectId}`}
-        className="text-sm font-medium text-blue-700 underline"
+      <RecordingHeader
+        details={details.data}
+        back={
+          <Link
+            to={`/projects/${details.data.projectId}/recordings`}
+            className="text-sm text-soft hover:underline"
+          >
+            All recordings
+          </Link>
+        }
       >
-        All recordings
-      </Link>
-      <RecordingHeader details={details.data} />
-      <ShareBox sessionId={id} share={details.data.share} />
+        <ShareBox sessionId={id} share={details.data.share} />
+      </RecordingHeader>
       <RecordingPlayer
         queryKey={[...recordingKey(id), 'content']}
         getChunks={async (params, signal) =>

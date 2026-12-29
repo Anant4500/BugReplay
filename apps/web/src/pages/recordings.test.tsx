@@ -15,6 +15,7 @@ const recording = (startUrl: string) => ({
   browser: 'Chrome on Windows',
   startedAt: '2026-12-28T10:00:00.000Z',
   lastSeenAt: '2026-12-28T10:03:20.000Z',
+  strip: { bars: [100, 0, 50], errors: startUrl.endsWith('/new') ? [2] : [] },
 });
 const page =
   (urls: string[], nextCursor: string | null = null) =>
@@ -42,20 +43,22 @@ beforeEach(() => {
 test('shows recordings and loads older ones below them', async () => {
   routes[list] = page(['https://shop.test/new'], 'abc');
   routes[`${list}?cursor=abc`] = page(['https://shop.test/old']);
-  await openPage(`/projects/${id}`);
-  await screen.findByText('https://shop.test/new');
+  await openPage(`/projects/${id}/recordings`);
+  await screen.findByText('shop.test/new');
   screen.getByText('3 min 20 s');
   screen.getByText('Chrome on Windows');
+  // The red bar is only for the eye, so the error is also said in words.
+  screen.getByRole('link', { name: 'shop.test/new, with an error' });
 
   await userEvent.click(screen.getByRole('button', { name: 'Show older recordings' }));
-  await screen.findByText('https://shop.test/old');
-  screen.getByText('https://shop.test/new');
+  await screen.findByText('shop.test/old');
+  screen.getByText('shop.test/new');
   expect(screen.queryByRole('button', { name: 'Show older recordings' })).toBeNull();
 });
 
 test('a new project explains how to get its first recording', async () => {
   routes[list] = page([]);
-  await openPage(`/projects/${id}`);
+  await openPage(`/projects/${id}/recordings`);
   await screen.findByText(/No recordings yet/);
   await userEvent.click(screen.getByRole('link', { name: 'settings' }));
   await screen.findByRole('heading', { name: 'Project key' });
@@ -64,8 +67,8 @@ test('a new project explains how to get its first recording', async () => {
 test('the search asks the server and says when nothing matches', async () => {
   routes[list] = page(['https://shop.test/home']);
   routes[`${list}?search=%2Fcart`] = page([]);
-  await openPage(`/projects/${id}`);
-  await screen.findByText('https://shop.test/home');
+  await openPage(`/projects/${id}/recordings`);
+  await screen.findByText('shop.test/home');
   await userEvent.type(screen.getByLabelText('First page contains'), ' /cart {Enter}');
   await screen.findByText(/No recordings match/);
   expect(screen.queryByText(/No recordings yet/)).toBeNull();
@@ -73,7 +76,7 @@ test('the search asks the server and says when nothing matches', async () => {
 
 test('the period is sent as a date', async () => {
   routes[list] = page([]);
-  await openPage(`/projects/${id}`);
+  await openPage(`/projects/${id}/recordings`);
   await screen.findByText(/No recordings yet/);
   await userEvent.selectOptions(screen.getByLabelText('Recorded'), 'Last 7 days');
   await expect.poll(() => calls.find((call) => call.startsWith(`${list}?from=`))).toBeTruthy();
@@ -83,7 +86,7 @@ test('the period is sent as a date', async () => {
 
 test('a problem is shown', async () => {
   routes[list] = () => ({ status: 403, body: { error: 'Something is wrong' } });
-  await openPage(`/projects/${id}`);
+  await openPage(`/projects/${id}/recordings`);
   expect((await screen.findByRole('alert')).textContent).toBe('Something is wrong');
 });
 

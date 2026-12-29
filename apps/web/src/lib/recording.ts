@@ -1,14 +1,22 @@
-import type { ErrorRecord, IngestBatch, RequestRecord } from '@bugreplay/shared';
+import {
+  isVisitorAction,
+  type ErrorRecord,
+  type IngestBatch,
+  type RequestRecord,
+} from '@bugreplay/shared';
 import type { eventWithTime } from '@rrweb/types';
 import { z } from 'zod';
+import { pathOf } from './format-url.ts';
+import { createPageText } from './page-text.ts';
 
 const FULL_SNAPSHOT = 2;
 const INCREMENTAL = 3;
 const META = 4;
 const PLUGIN = 6;
 const SOURCE_RESIZE = 4;
-/** rrweb's numbers for mouse, scroll, typing, touch, media, drag and selection. */
-const ACTION_SOURCES = new Set([1, 2, 3, 5, 6, 7, 12, 14]);
+const SOURCE_MUTATION = 0;
+const SOURCE_MOUSE = 2;
+const MOUSE_CLICK = 2;
 
 /** The SDK ends a session after one hour. Anything much longer has wrong times. */
 const MAX_DURATION_MS = 2 * 60 * 60_000;
@@ -25,7 +33,10 @@ export interface ConsoleEntry {
   stack: string;
 }
 
-export type RequestEntry = RequestRecord & { time: number; failed: boolean };
+export type RequestEntry = RequestRecord & { kind: 'request'; time: number; failed: boolean };
+
+/** A page that was opened, or a click. */
+export type VisitorEntry = { time: number; text: string } & ({ kind: 'page' } | { kind: 'click' });
 
 export interface Recording {
   /** Ready for the player: in order, and starting with a full copy of a page. Can be empty. */
@@ -33,6 +44,7 @@ export interface Recording {
   /** When the recording started, by the visitor's clock. */
   startMs: number;
   durationMs: number;
+  visitor: VisitorEntry[];
   console: ConsoleEntry[];
   requests: RequestEntry[];
   /** Moments where a part of the recording is missing. */
@@ -84,6 +96,9 @@ export function buildRecording(batches: NumberedBatch[]): Recording {
 
   const events: eventWithTime[] = [];
   const consoleEntries: ConsoleEntry[] = [];
+  const visitor: VisitorEntry[] = [];
+  const pageText = createPageText();
+  let openPage = '';
   const errors: ErrorRecord[] = [];
   const requests: RequestRecord[] = [];
   const gaps: number[] = [];
@@ -128,10 +143,25 @@ export function buildRecording(batches: NumberedBatch[]): Recording {
       }
       if (!hasUsableSize(event)) continue;
       if (type === META) {
+        const href = (raw.data as { href?: unknown } | null)?.href;
+        // Long visits repeat it with every full copy of the same page.
+        if (typeof href === 'string' && href !== openPage) {
+          openPage = href;
+          visitor.push({ kind: 'page', time: lastTime - start, text: `Opened ${pathOf(href)}` });
+        }
         // The size and address of the page that follows.
         if (hasPage) events.push(event);
         else pendingMeta = event;
         continue;
+      }
+      if (type === FULL_SNAPSHOT) pageText.load((raw.data as { node?: unknown } | null)?.node);
+      if (type === INCREMENTAL && hasPage) {
+        const data = (raw.data ?? {}) as { source?: unknown; type?: unknown; id?: unknown };
+        if (data.source === SOURCE_MUTATION) pageText.change(data);
+        if (data.source === SOURCE_MOUSE && data.type === MOUSE_CLICK) {
+          const text = pageText.describeClick(data.id);
+          visitor.push({ kind: 'click', time: lastTime - start, text });
+        }
       }
       if (type === FULL_SNAPSHOT && !hasPage && pendingMeta) {
         events.push(pendingMeta, event);
@@ -144,10 +174,8 @@ export function buildRecording(batches: NumberedBatch[]): Recording {
   }
 
   const durationMs = lastTime - start;
-  const isAction = ({ type, data }: eventWithTime) =>
-    (type as number) === FULL_SNAPSHOT ||
-    ((type as number) === INCREMENTAL &&
-      ACTION_SOURCES.has((data as { source?: number } | null)?.source ?? -1));
+  const isAction = (event: eventWithTime) =>
+    (event.type as number) === FULL_SNAPSHOT || isVisitorAction(event);
   const timeOf = (at: number) => Math.min(Math.max(at - start, 0), durationMs);
 
   const errorEntries = errors.map((error): ConsoleEntry => ({
@@ -179,12 +207,14 @@ export function buildRecording(batches: NumberedBatch[]): Recording {
     events: events[0] ? [{ ...events[0], timestamp: start }, ...events.slice(1)] : [],
     startMs: start,
     durationMs,
+    visitor,
     console: [...consoleEntries.filter((entry) => !isRepeat(entry)), ...errorEntries].sort(
       (a, b) => a.time - b.time,
     ),
     requests: requests
       .map((request) => ({
         ...request,
+        kind: 'request' as const,
         time: timeOf(request.at),
         failed: request.status === 0 || request.status >= 400,
       }))

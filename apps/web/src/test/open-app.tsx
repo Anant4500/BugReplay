@@ -25,6 +25,7 @@ let server: Server;
 
 /** Makes the API treat the visitor as logged in, with no projects. */
 export function loggedIn(): void {
+  localStorage.setItem('bugreplay-may-be-signed-in', '1');
   routes['POST /api/auth/refresh'] = () => loginReply();
   routes['GET /api/auth/me'] = () => ({ status: 200, body: user });
   routes['GET /api/projects'] = () => ({ status: 200, body: { projects: [] } });
@@ -33,6 +34,8 @@ export function loggedIn(): void {
 /** Call once per test file. A small real server lets axios, fetch and retries run for real. */
 export function setUpFakeApi(): void {
   beforeEach(async () => {
+    localStorage.clear();
+    delete document.documentElement.dataset.theme;
     calls = [];
     routes = { 'POST /api/auth/refresh': () => loggedOut };
     server = createServer((request, response) => {

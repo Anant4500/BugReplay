@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { stripSchema } from './strip.ts';
 
 export const sessionSummarySchema = z.object({
   id: z.uuid(),
@@ -20,7 +21,12 @@ export const sessionDetailSchema = sessionSummarySchema.extend({
 });
 
 export const sessionListSchema = z.object({
-  sessions: z.array(sessionSummarySchema),
+  sessions: z.array(
+    sessionSummarySchema.extend({
+      /** Null for recordings from before activity was measured. */
+      strip: stripSchema.nullable(),
+    }),
+  ),
   /** Send it back as `cursor` to get the next page. Null on the last page. */
   nextCursor: z.string().nullable(),
 });
@@ -52,6 +58,7 @@ export const chunkListSchema = z.object({
 
 export type SessionSummary = z.infer<typeof sessionSummarySchema>;
 export type SessionDetail = z.infer<typeof sessionDetailSchema>;
+export type SessionListItem = SessionList['sessions'][number];
 export type SessionList = z.infer<typeof sessionListSchema>;
 export type SessionQuery = z.output<typeof sessionQuerySchema>;
 export type ChunkList = z.infer<typeof chunkListSchema>;

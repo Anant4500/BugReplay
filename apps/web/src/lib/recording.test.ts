@@ -124,6 +124,7 @@ test('a recording without any page is empty but keeps its messages', () => {
     events: [],
     startMs: 0,
     durationMs: 0,
+    visitor: [],
     console: [],
     requests: [],
     gaps: [],
@@ -191,5 +192,28 @@ test('requests are sorted, and their times stay inside the recording', () => {
     [0, false],
     [500, true],
     [1000, true],
+  ]);
+});
+
+test('lists opened pages once each, and clicks with the name of the button', () => {
+  const page = (id: number) => ({
+    node: {
+      id: 1,
+      childNodes: [{ id, tagName: 'button', childNodes: [{ id: 9, textContent: 'Pay' }] }],
+    },
+  });
+  const click = (at: number, id: number) => event(3, at, { source: 2, type: 2, id });
+  const open = (at: number, href: string) => event(4, at, { href, width: 800, height: 600 });
+  const { visitor } = buildRecording([
+    batch(0, [open(0, 'https://shop.test/cart'), event(2, 0, page(5)), click(1000, 9)]),
+    // The same page again, as in every long visit.
+    batch(1, [open(2000, 'https://shop.test/cart'), event(2, 2000, page(6)), click(2500, 6)]),
+    batch(2, [open(3000, 'https://shop.test/done')]),
+  ]);
+  expect(visitor).toEqual([
+    { kind: 'page', time: 0, text: 'Opened /cart' },
+    { kind: 'click', time: 1000, text: 'Clicked “Pay”' },
+    { kind: 'click', time: 2500, text: 'Clicked “Pay”' },
+    { kind: 'page', time: 3000, text: 'Opened /done' },
   ]);
 });

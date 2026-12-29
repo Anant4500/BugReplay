@@ -1,117 +1,79 @@
-import { useId, type KeyboardEvent } from 'react';
+import { useId, type ReactNode } from 'react';
 import { formatClock } from '../lib/format-clock.ts';
 import type { PlayerState } from '../lib/use-replayer.ts';
-import { Button } from './Button.tsx';
 
 const SPEEDS = [1, 2, 4, 8];
-/** How far the arrow keys move, as in video players. */
-const ARROW_KEY_MS = 1000;
+
+const icons = {
+  Play: 'M3 1.5v13l11-6.5z',
+  Pause: 'M2.5 1.5h4v13h-4zM9.5 1.5h4v13h-4z',
+  Replay: 'M8 2.6V0L3.6 3.7 8 7.4V4.7a4.3 4.3 0 1 1-4.3 4.3H1.6A6.4 6.4 0 1 0 8 2.6z',
+};
 
 interface PlayerControlsProps {
   state: PlayerState;
   durationMs: number;
-  /** Moments to mark on the timeline. */
-  errorTimes: number[];
-  gapTimes: number[];
   speed: number;
   skipQuietParts: boolean;
   onToggle: () => void;
-  onSeek: (timeMs: number) => void;
   onSpeed: (speed: number) => void;
   onSkipQuietParts: (skip: boolean) => void;
+  /** More buttons at the end of the row. */
+  children: ReactNode;
 }
 
-/** The middle of the slider's handle moves from 8 px to 8 px before the end. */
-const markPosition = (timeMs: number, durationMs: number) =>
-  `calc(8px + (100% - 16px) * ${durationMs > 0 ? timeMs / durationMs : 0})`;
-
 export function PlayerControls(props: PlayerControlsProps) {
-  const { state, durationMs, errorTimes, gapTimes, speed, skipQuietParts } = props;
-  const { onToggle, onSeek, onSpeed, onSkipQuietParts } = props;
+  const { state, durationMs, speed, skipQuietParts, children } = props;
+  const { onToggle, onSpeed, onSkipQuietParts } = props;
   const speedId = useId();
   const { timeMs, isPlaying, skipped } = state;
-
-  function moveByArrowKey(event: KeyboardEvent) {
-    const direction = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[event.key];
-    if (!direction) return;
-    event.preventDefault();
-    onSeek(timeMs + direction * ARROW_KEY_MS);
-  }
-
   const label = isPlaying ? 'Pause' : timeMs >= durationMs && durationMs > 0 ? 'Replay' : 'Play';
 
   return (
-    <div className="mt-3">
-      <div className="relative">
-        <input
-          type="range"
-          aria-label="Position"
-          aria-valuetext={`${formatClock(timeMs)} of ${formatClock(durationMs)}`}
-          min={0}
-          max={durationMs}
-          // Whole milliseconds, like the values. The browser would round a value between two steps, and
-          // React would take that for the user moving the slider.
-          step={1}
-          value={Math.round(timeMs)}
-          onKeyDown={moveByArrowKey}
-          onChange={(event) => onSeek(Number(event.target.value))}
-          className="block h-5 w-full accent-blue-700 focus-visible:outline-2 focus-visible:outline-blue-700"
-        />
-        {/* The console panel lists the same errors, so the marks are only for the eye. */}
-        <div aria-hidden="true" className="pointer-events-none relative h-2">
-          {gapTimes.map((time, index) => (
-            <span
-              key={`gap-${index}`}
-              className="absolute h-2 w-1 -translate-x-1/2 bg-slate-400"
-              style={{ left: markPosition(time, durationMs) }}
-            />
-          ))}
-          {errorTimes.map((time, index) => (
-            <span
-              key={`error-${index}`}
-              data-testid="error-mark"
-              className="absolute h-2 w-1 -translate-x-1/2 bg-red-700"
-              style={{ left: markPosition(time, durationMs) }}
-            />
-          ))}
-        </div>
-      </div>
-
-      <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-3">
-        <Button look="primary" onClick={onToggle} className="w-20">
-          {label}
-        </Button>
-        <span className="text-sm tabular-nums">
-          {formatClock(timeMs)} / {formatClock(durationMs)}
-        </span>
-        <span className="flex items-center gap-2 text-sm">
-          <label htmlFor={speedId}>Speed</label>
-          <select
-            id={speedId}
-            value={speed}
-            onChange={(event) => onSpeed(Number(event.target.value))}
-            className="rounded-md border border-slate-400 bg-white px-2 py-1.5 focus-visible:outline-2 focus-visible:outline-blue-700"
-          >
-            {SPEEDS.map((value) => (
-              <option key={value} value={value}>
-                {value}×
-              </option>
-            ))}
-          </select>
-        </span>
-        <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={skipQuietParts}
-            onChange={(event) => onSkipQuietParts(event.target.checked)}
-            className="size-4 accent-blue-700"
-          />
-          Skip quiet parts
+    <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-3">
+      <button
+        type="button"
+        aria-label={label}
+        title={label}
+        onClick={onToggle}
+        className="grid size-11 shrink-0 place-items-center rounded-lg bg-action text-on-action hover:bg-action-hover"
+      >
+        <svg aria-hidden="true" viewBox="0 0 16 16" className="size-4 fill-current">
+          <path d={icons[label]} />
+        </svg>
+      </button>
+      <span className="text-base tabular-nums">
+        <strong className="font-semibold">{formatClock(timeMs)}</strong>{' '}
+        <span className="text-soft">of {formatClock(durationMs)}</span>
+      </span>
+      <span className="flex items-center gap-2">
+        <label htmlFor={speedId} className="text-soft">
+          Speed
         </label>
-        {skipped && timeMs < skipped.untilMs && (
-          <span className="text-sm text-slate-600">Skipped {formatClock(skipped.ms)}</span>
-        )}
-      </div>
+        <select
+          id={speedId}
+          value={speed}
+          onChange={(event) => onSpeed(Number(event.target.value))}
+          className="h-9 rounded-[7px] border border-field bg-panel px-2"
+        >
+          {SPEEDS.map((value) => (
+            <option key={value} value={value}>
+              {value}×
+            </option>
+          ))}
+        </select>
+      </span>
+      <label className="flex items-center gap-2 text-soft">
+        <input
+          type="checkbox"
+          checked={skipQuietParts}
+          onChange={(event) => onSkipQuietParts(event.target.checked)}
+          className="size-4 accent-ink"
+        />
+        Skip quiet parts
+      </label>
+      {skipped && timeMs < skipped.untilMs && <span>Skipped {formatClock(skipped.ms)}</span>}
+      <span className="flex flex-wrap items-center gap-3 sm:ml-auto">{children}</span>
     </div>
   );
 }

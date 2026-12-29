@@ -12,6 +12,7 @@ import { Button } from '../components/Button.tsx';
 import { CopyButton } from '../components/CopyButton.tsx';
 import { ConfirmButton } from '../components/ConfirmButton.tsx';
 import { OneFieldForm } from '../components/OneFieldForm.tsx';
+import { Page, PageTitle } from '../components/Page.tsx';
 import { toErrorResponse } from '../lib/api.ts';
 import { useProjectActions } from '../lib/projects.ts';
 import { apiUrl, useSession } from '../lib/session.ts';
@@ -21,7 +22,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section
       aria-label={title}
-      className="mt-10 border-t border-slate-200 pt-6 first-of-type:mt-6 first-of-type:border-t-0 first-of-type:pt-0"
+      className="mt-10 border-t border-line pt-6 first-of-type:mt-6 first-of-type:border-t-0 first-of-type:pt-0"
     >
       <h2 className="text-lg font-semibold">{title}</h2>
       {children}
@@ -34,12 +35,12 @@ function KeySection({ project }: { project: Project }) {
 
   return (
     <Section title="Project key">
-      <p className="mt-1 text-slate-600">
+      <p className="mt-1 text-soft">
         Tells BugReplay which project a recording belongs to. It will be visible in your website’s
         code, so it is not a secret. Recordings are kept for {RECORDING_DAYS} days.
       </p>
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <code className="rounded-md bg-slate-100 px-3 py-2 font-mono text-sm break-all">
+        <code className="rounded-md bg-sunk px-3 py-2 font-mono text-sm break-all">
           {project.publicKey}
         </code>
         <CopyButton label="Copy key" text={project.publicKey} />
@@ -69,21 +70,21 @@ init({
 
   return (
     <Section title="Add it to your website">
-      <p className="mt-1 text-slate-600">
+      <p className="mt-1 text-soft">
         Run this as early as possible on every page. Areas marked{' '}
         <code className="font-mono text-sm">data-private</code> are never recorded.
       </p>
       <pre
         tabIndex={0}
         aria-label="Code for your website"
-        className="mt-4 overflow-x-auto rounded-md bg-slate-100 p-4 font-mono text-sm focus-visible:outline-2 focus-visible:outline-blue-700"
+        className="mt-4 overflow-x-auto rounded-md bg-sunk p-4 font-mono text-sm"
       >
         {code}
       </pre>
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <CopyButton label="Copy code" text={code} />
       </div>
-      <p className="mt-3 text-sm text-slate-600">
+      <p className="mt-3 text-sm text-soft">
         The package is not on npm yet. For now it is in this project’s{' '}
         <code className="font-mono">packages/sdk</code> folder.
       </p>
@@ -112,11 +113,11 @@ function RemovableList(props: {
 
   return (
     <>
-      <ul className="mt-4 divide-y divide-slate-200 border-y border-slate-200">
+      <ul className="mt-4 divide-y divide-line border-y border-line">
         {props.items.map(({ id, text, note, onRemove }) => (
           <li key={id} className="flex min-h-14 items-center justify-between gap-4 py-2">
             <span className="min-w-0 wrap-anywhere">{text}</span>
-            <span className="flex items-center gap-4 text-sm text-slate-600">
+            <span className="flex items-center gap-4 text-sm text-soft">
               {note}
               {onRemove && (
                 <Button
@@ -132,7 +133,7 @@ function RemovableList(props: {
         ))}
       </ul>
       {error && (
-        <p role="alert" className="mt-2 text-sm text-red-700">
+        <p role="alert" className="mt-2 text-sm text-danger">
           {error}
         </p>
       )}
@@ -147,7 +148,7 @@ function WebsitesSection({ project }: { project: Project }) {
 
   return (
     <Section title="Allowed websites">
-      <p className="mt-1 text-slate-600">
+      <p className="mt-1 text-soft">
         {allowedOrigins.length === 0
           ? 'None yet. Recordings will be refused until a website is added.'
           : 'Only these addresses may send recordings.'}
@@ -188,7 +189,7 @@ function MembersSection({ project }: { project: Project }) {
 
   return (
     <Section title="Members">
-      <p className="mt-1 text-slate-600">
+      <p className="mt-1 text-soft">
         Members can see everything in this project. Only the owner can change it.
       </p>
       <RemovableList
@@ -250,16 +251,16 @@ function AlertsSection({ project }: { project: Project }) {
           disabled={pending}
           aria-describedby="alerts-note"
           onChange={(event) => void change(event.target.checked)}
-          className="mt-1 size-4 accent-blue-700"
+          className="mt-1 size-4 accent-ink"
         />
         <span className="font-medium">Email me about new errors</span>
       </label>
-      <p id="alerts-note" className="mt-1 ml-7 text-slate-600">
+      <p id="alerts-note" className="mt-1 ml-7 text-soft">
         One email for each new error, and one if a resolved error comes back. This changes only your
         own emails.
       </p>
       {error && (
-        <p role="alert" className="mt-2 ml-7 text-sm text-red-700">
+        <p role="alert" className="mt-2 ml-7 text-sm text-danger">
           {error}
         </p>
       )}
@@ -277,7 +278,7 @@ function DeleteSection({ project }: { project: Project }) {
 
   return (
     <Section title="Delete project">
-      <p className="mt-1 text-slate-600">
+      <p className="mt-1 text-soft">
         Deletes the project with all recordings and errors, for every member. This cannot be undone.
       </p>
       <div className="mt-4">
@@ -298,7 +299,8 @@ export function ProjectSettingsPage() {
   const { update } = useProjectActions();
 
   return (
-    <>
+    <Page narrow>
+      <PageTitle>Settings</PageTitle>
       <KeySection project={project} />
       <WebsitesSection project={project} />
       <InstallSection project={project} />
@@ -318,6 +320,6 @@ export function ProjectSettingsPage() {
         </Section>
       )}
       {project.role === 'owner' && <DeleteSection project={project} />}
-    </>
+    </Page>
   );
 }

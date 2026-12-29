@@ -81,7 +81,7 @@ test('the public page needs no login and sends the secret only in a header', asy
     return { status: 200, body: { chunks: [], nextAfter: null } };
   };
   await openPage(`/shared#${token}`);
-  await screen.findByRole('heading', { name: recording.startUrl }, { timeout: 4000 });
+  await screen.findByRole('heading', { name: 'shop.test/cart' }, { timeout: 4000 });
   await waitFor(() => expect(headers).toEqual([`Share ${token}`, `Share ${token}`]));
   // No login is even tried, and there is no way into the dashboard.
   expect(calls).toEqual(['GET /api/shared', 'GET /api/shared/chunks']);

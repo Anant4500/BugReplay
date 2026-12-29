@@ -66,6 +66,7 @@ async function team() {
 /** Every route that names a project. New routes must be added here. */
 const routesFor = (memberId: string): [Method, string, object?][] => [
   ['get', ''],
+  ['get', '/overview'],
   ['patch', '', { name: 'Taken over' }],
   ['post', '/rotate-key'],
   ['post', '/members', { email: `someone@${domain}` }],
@@ -125,7 +126,7 @@ test('a member can look but not change anything', async () => {
   const view = await member.call('get', `/${id}`);
   expect(projectSchema.parse(view.body)).toMatchObject({ role: 'member', publicKey });
 
-  for (const [method, path, body] of routesFor(owner.id).slice(1)) {
+  for (const [method, path, body] of routesFor(owner.id).filter(([method]) => method !== 'get')) {
     const reply = await member.call(method, `/${id}${path}`, body);
     expect([path, reply.status]).toEqual([path, 403]);
     expect(reply.body).toMatchObject({ code: 'owner_only' });
