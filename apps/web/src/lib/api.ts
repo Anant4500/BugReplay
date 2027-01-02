@@ -1,6 +1,7 @@
 import { errorResponseSchema, type ErrorResponse } from '@bugreplay/shared';
 import axios, { isAxiosError, type InternalAxiosRequestConfig } from 'axios';
-import { apiUrl, getAccessToken, refreshSession } from './session.ts';
+import { apiUrl } from './config.ts';
+import { getAccessToken, refreshSession } from './session.ts';
 
 /** For requests that need a login. An expired access token is renewed once, then retried. */
 export const api = axios.create({ baseURL: apiUrl, timeout: 15_000 });

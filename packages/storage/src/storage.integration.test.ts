@@ -84,9 +84,10 @@ test.each(['', '/', 'projects/', 'projects/1', 'test/'])(
 
 test('links for browsers use the public address, and work there', async () => {
   // The same storage under another name, like behind a web server.
-  const both = createStorage({ ...env, S3_PUBLIC_ENDPOINT: 'http://127.0.0.1:8333' });
+  const { port } = new URL(env.S3_ENDPOINT!);
+  const both = createStorage({ ...env, S3_PUBLIC_ENDPOINT: `http://127.0.0.1:${port}` });
   const url = await both.signedDownloadUrl(key, 60);
-  expect(new URL(url).host).toBe('127.0.0.1:8333');
+  expect(new URL(url).host).toBe(`127.0.0.1:${port}`);
   expect(await (await fetch(url)).text()).toBe('hello replay');
   // The signature belongs to the address, so it cannot be used at another one.
   const moved = await fetch(url.replace('127.0.0.1', 'localhost'));

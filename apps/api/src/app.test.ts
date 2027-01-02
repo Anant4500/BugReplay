@@ -24,6 +24,7 @@ function appWith(checks: Partial<HealthChecks> = {}, trustProxyHops = 0) {
     storage: {} as ChunkStorage,
     queueErrors: () => Promise.resolve(),
     queueDeletion: () => Promise.resolve(),
+    queuePasswordEmail: () => Promise.resolve(),
     healthChecks: { database: up, redis: up, storage: up, ...checks },
   });
 }
@@ -75,4 +76,17 @@ test('behind a proxy, every visitor has their own limit', async () => {
 
 test('without a proxy, nobody can get a new limit by inventing an address', async () => {
   expect(await secondVisitor(0)).toBe(429);
+});
+
+test('no answer of the API may be stored, refusals included', async () => {
+  for (const path of ['/api/projects', '/api/sessions/1/chunks', '/api/nothing-here']) {
+    const reply = await request(appWith()).get(path);
+    expect(reply.headers['cache-control'], path).toBe('no-store');
+  }
+});
+
+test('an address with a broken code is a bad request, not a server error', async () => {
+  const reply = await request(appWith()).patch('/api/errors/%E0%A4%A');
+  expect(reply.status).toBe(400);
+  expect(reply.body).toEqual({ error: 'The address is not valid', code: 'invalid_input' });
 });

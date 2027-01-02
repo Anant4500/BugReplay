@@ -7,11 +7,14 @@ import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import { Page } from './components/Page.tsx';
 import { createQueryClient } from './lib/query-client.ts';
 import { mayBeSignedIn, restoreSession, startSession, useSession } from './lib/session.ts';
+import { AccountPage } from './pages/AccountPage.tsx';
 import { AuthPage } from './pages/AuthPage.tsx';
 import { DemoPage } from './pages/DemoPage.tsx';
 import { ErrorPage } from './pages/ErrorPage.tsx';
 import { ErrorsPage } from './pages/ErrorsPage.tsx';
+import { ForgotPasswordPage } from './pages/ForgotPasswordPage.tsx';
 import { LandingPage } from './pages/LandingPage.tsx';
+import { NewPasswordPage } from './pages/NewPasswordPage.tsx';
 import { OverviewPage } from './pages/OverviewPage.tsx';
 import { ProjectLayout } from './pages/ProjectLayout.tsx';
 import { ProjectSettingsPage } from './pages/ProjectSettingsPage.tsx';
@@ -84,6 +87,7 @@ export function App() {
         <Route element={<SessionGate allow="signed-in" />}>
           <Route element={<AppShell />}>
             <Route index element={<ProjectsPage />} />
+            <Route path="account" element={<AccountPage />} />
             <Route path="errors/:id" element={<ErrorPage />} />
             <Route path="projects/:id" element={<ProjectLayout />}>
               <Route index element={<OverviewPage />} />
@@ -105,6 +109,7 @@ export function App() {
           {/* The keys give each form its own state when switching between them. */}
           <Route path="login" element={<AuthPage key="login" mode="login" />} />
           <Route path="register" element={<AuthPage key="register" mode="register" />} />
+          <Route path="forgot-password" element={<ForgotPasswordPage />} />
         </Route>
         <Route element={<PublicShell />}>
           <Route path="demo" element={<DemoPage />} />
@@ -117,6 +122,8 @@ export function App() {
             }
           />
         </Route>
+        {/* For everyone with a link, whether someone is logged in here or not. */}
+        <Route path="new-password" element={<NewPasswordPage />} />
         <Route path="status" element={<StatusPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

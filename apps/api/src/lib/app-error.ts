@@ -5,6 +5,8 @@ export type AppErrorCode =
   | 'wrong_origin'
   | 'email_taken'
   | 'registration_closed'
+  | 'wrong_password'
+  | 'link_expired'
   | 'not_found'
   | 'owner_only'
   | 'project_limit'

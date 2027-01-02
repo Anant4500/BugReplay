@@ -9,8 +9,6 @@ export function demoRouter(service: ShareService, limiterStore: LimiterStore): R
   const router = Router();
   router.post('/replay', createDemoLimiter(limiterStore), json(), async (req, res) => {
     const { sessionId } = parseInput(createDemoReplaySchema, req.body);
-    // The answer contains the secret of a link.
-    res.set('Cache-Control', 'no-store');
     res.status(201).json(await service.createDemoShare(sessionId));
   });
   return router;

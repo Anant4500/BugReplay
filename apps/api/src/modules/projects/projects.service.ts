@@ -6,9 +6,9 @@ import {
   type ProjectChanges,
   type ProjectSummary,
 } from '@bugreplay/shared';
-import { z } from 'zod';
 import { AppError } from '../../lib/app-error.ts';
 import type { QueueDeletion } from '../../lib/cleanup-queue.ts';
+import { isUuid } from '../../lib/is-uuid.ts';
 import { isUniqueViolation } from '../../lib/unique-violation.ts';
 import type { ProjectAccess } from './project-access.ts';
 
@@ -156,7 +156,7 @@ export function createProjectsService(
       if (targetId === userId) await access.requireMember(userId, projectId);
       else await access.requireOwner(userId, projectId);
 
-      const target = z.uuid().safeParse(targetId).success
+      const target = isUuid(targetId)
         ? await prisma.member.findUnique({
             where: { projectId_userId: { projectId, userId: targetId } },
             select: { role: true },

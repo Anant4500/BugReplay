@@ -24,11 +24,12 @@ export function redisLimiterStore(redis: Redis, prefix = 'rate-limit'): LimiterS
 const ipKey = (req: Request) => ipKeyGenerator(req.ip ?? 'unknown');
 
 /** Hashed so that Redis does not hold a list of email addresses. */
-function ipAndEmailKey(req: Request): string {
+function emailKey(req: Request): string {
   const { email } = (req.body ?? {}) as { email?: unknown };
   const normalised = typeof email === 'string' ? email.trim().toLowerCase() : '';
-  return `${ipKey(req)}:${createHash('sha256').update(normalised).digest('hex')}`;
+  return createHash('sha256').update(normalised).digest('hex');
 }
+const ipAndEmailKey = (req: Request) => `${ipKey(req)}:${emailKey(req)}`;
 
 function createLimiter(store: LimiterStore, name: string, options: Partial<Options>) {
   return rateLimit({
@@ -63,6 +64,23 @@ export function createAuthLimiters(store: LimiterStore) {
     register: createLimiter(store, 'register', { windowMs: 60 * MINUTE, limit: 20 }),
     // Every page load refreshes once, and an office can share one address.
     refresh: createLimiter(store, 'refresh', { windowMs: 15 * MINUTE, limit: 300 }),
+    // The second limit protects one mailbox, whoever asks.
+    forgotPassword: [
+      createLimiter(store, 'forgot-ip', { windowMs: 60 * MINUTE, limit: 20 }),
+      createLimiter(store, 'forgot-account', {
+        windowMs: 60 * MINUTE,
+        limit: 5,
+        keyGenerator: emailKey,
+      }),
+    ],
+    resetPassword: createLimiter(store, 'reset-password', { windowMs: 15 * MINUTE, limit: 30 }),
+    // Someone at an unlocked computer must not be able to guess the password.
+    changePassword: createLimiter(store, 'change-password', {
+      windowMs: 15 * MINUTE,
+      limit: 10,
+      skipSuccessfulRequests: true,
+      keyGenerator: currentUserId,
+    }),
   };
 }
 

@@ -23,6 +23,19 @@ One row is one login on one device.
 | `expires_at` | Seven days after the last refresh                        |
 | `created_at` | When the user logged in                                  |
 
+## password_links
+
+One-time links for choosing a password. At most one per person.
+
+| Column       | Notes                                                    |
+| ------------ | -------------------------------------------------------- |
+| `user_id`    | Primary key, so a new link replaces the old one          |
+| `token_hash` | SHA-256 of the secret, unique. The secret is never saved |
+| `expires_at` | One hour after asking, or 48 hours after an invitation   |
+| `created_at` |                                                          |
+
+The row is deleted when the link is used. The hourly cleanup removes the ones that ended.
+
 ## projects
 
 | Column            | Notes                                                                     |

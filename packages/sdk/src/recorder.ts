@@ -5,6 +5,7 @@ import {
   MAX_REQUESTS_PER_BATCH,
   MAX_URL_LENGTH,
 } from '@bugreplay/shared/ingest-limits';
+import { FULL_SNAPSHOT, isVisitorAction } from '@bugreplay/shared/rrweb-events';
 import type { ErrorRecord, IngestBatch, RequestRecord } from '@bugreplay/shared';
 import { record } from '@rrweb/record';
 import { getRecordConsolePlugin } from '@rrweb/rrweb-plugin-console-record';
@@ -31,18 +32,8 @@ const MAX_EVENT_BYTES = MAX_BATCH_BYTES - 1024 * 1024;
 /** After this many refused batches without an accepted copy of the page, recording is pointless. */
 const MAX_REFUSALS = 2;
 
-const FULL_SNAPSHOT = 2;
-const INCREMENTAL = 3;
-/** rrweb's numbers for mouse, scroll, typing, touch, media, drag and selection. */
-const VISITOR_SOURCES = new Set([1, 2, 3, 5, 6, 7, 12, 14]);
-
 const encoder = new TextEncoder();
 const encode = (text: string) => encoder.encode(text);
-
-function isVisitorAction(event: eventWithTime): boolean {
-  const { source } = event.data as { source?: number };
-  return (event.type as number) === INCREMENTAL && VISITOR_SOURCES.has(source ?? -1);
-}
 
 export interface Recorder {
   getSessionId: () => string;

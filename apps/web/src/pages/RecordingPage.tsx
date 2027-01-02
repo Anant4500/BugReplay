@@ -1,13 +1,12 @@
 import { sessionDetailSchema, type SessionDetail } from '@bugreplay/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { isAxiosError } from 'axios';
 import { Link, useNavigate, useParams } from 'react-router';
 import { ConfirmButton } from '../components/ConfirmButton.tsx';
 import { Page, PageProblem } from '../components/Page.tsx';
 import { RecordingHeader, RecordingPlayer } from '../components/RecordingPlayer.tsx';
 import { useShellProject } from '../components/shell-project.ts';
 import { ShareBox } from '../components/ShareBox.tsx';
-import { api, toErrorResponse } from '../lib/api.ts';
+import { api } from '../lib/api.ts';
 import { formatDate } from '../lib/format-date.ts';
 import { recordingKey } from '../lib/sessions.ts';
 
@@ -53,19 +52,7 @@ function MemberRecording({ id }: { id: string }) {
   });
   useShellProject(details.data?.projectId);
 
-  if (details.isError) {
-    const missing = isAxiosError(details.error) && details.error.response?.status === 404;
-    return (
-      <PageProblem
-        title={missing ? 'Recording not found' : 'This recording could not be loaded'}
-        text={
-          missing
-            ? 'It does not exist, or you do not have access to it.'
-            : toErrorResponse(details.error).error
-        }
-      />
-    );
-  }
+  if (details.isError) return <PageProblem thing="recording" error={details.error} />;
   if (!details.data) {
     return (
       <Page>

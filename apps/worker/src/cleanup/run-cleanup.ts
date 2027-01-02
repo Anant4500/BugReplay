@@ -75,6 +75,7 @@ export async function runCleanup(tools: CleanupTools, now = new Date()): Promise
   );
   await attempt(() => prisma.share.deleteMany({ where: { expiresAt: { lt: now } } }));
   await attempt(() => prisma.refreshToken.deleteMany({ where: { expiresAt: { lt: now } } }));
+  await attempt(() => prisma.passwordLink.deleteMany({ where: { expiresAt: { lt: now } } }));
   await attempt(() => sweepFiles(tools, now));
 
   if (failed > 0) throw new Error(`${failed} parts of the cleanup failed`);

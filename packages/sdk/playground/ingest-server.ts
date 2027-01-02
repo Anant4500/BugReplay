@@ -13,7 +13,7 @@ export interface Received {
 }
 
 /**
- * Stands in for the real ingest API until M4. `answer` can return another status or never answer, to
+ * Stands in for the real ingest API. `answer` can return another status or never answer, to
  * play a broken server. Only batches answered with 202 are kept.
  */
 export async function startIngestServer(

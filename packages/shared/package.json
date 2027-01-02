@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./ingest-limits": "./src/ingest-limits.ts"
+    "./ingest-limits": "./src/ingest-limits.ts",
+    "./rrweb-events": "./src/rrweb-events.ts"
   },
   "scripts": {
     "typecheck": "tsc"

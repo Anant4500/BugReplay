@@ -26,8 +26,6 @@ export function shareRouter({ service, accessTokens, limiterStore }: ShareRouter
 
   router.post('/sessions/:id/share', auth, json(), async (req, res) => {
     const { days } = parseInput(createShareSchema, req.body);
-    // The answer contains the secret.
-    res.set('Cache-Control', 'no-store');
     res
       .status(201)
       .json(await service.createShare(currentUserId(req), String(req.params.id), days));
@@ -39,13 +37,11 @@ export function shareRouter({ service, accessTokens, limiterStore }: ShareRouter
   });
 
   router.get('/shared', limiter, async (req, res) => {
-    res.set('Cache-Control', 'no-store');
     res.json(await service.getShared(shareToken(req)));
   });
 
   router.get('/shared/chunks', limiter, async (req, res) => {
     const { after } = parseInput(chunkQuerySchema, req.query);
-    res.set('Cache-Control', 'no-store');
     res.json(await service.listSharedChunks(shareToken(req), after));
   });
 

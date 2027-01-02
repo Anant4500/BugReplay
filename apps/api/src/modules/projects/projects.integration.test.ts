@@ -33,6 +33,7 @@ const app = createApp({
   storage: {} as ChunkStorage,
   queueErrors: () => Promise.resolve(),
   queueDeletion: () => Promise.resolve(),
+  queuePasswordEmail: () => Promise.resolve(),
 });
 
 type Method = 'get' | 'post' | 'patch' | 'delete';

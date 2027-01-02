@@ -10,6 +10,9 @@ const statusByCode: Record<AppErrorCode, number> = {
   wrong_origin: 403,
   owner_only: 403,
   registration_closed: 403,
+  // Not 401: the login is fine, so the dashboard must not try to renew it.
+  wrong_password: 400,
+  link_expired: 400,
   not_found: 404,
   user_not_found: 404,
   email_taken: 409,
@@ -51,6 +54,13 @@ export const handleError: ErrorRequestHandler = (error: unknown, _req, res, next
     // Not logged: this error carries the raw body, which may contain a password.
     const message = status === 413 ? 'Request is too large' : 'Request body is not valid';
     res.status(status).json({ error: message, code: 'invalid_input' } satisfies ErrorResponse);
+    return;
+  }
+
+  // Express throws this for an address with a broken code, such as "%E0%A4%A".
+  if (error instanceof URIError) {
+    const body: ErrorResponse = { error: 'The address is not valid', code: 'invalid_input' };
+    res.status(400).json(body);
     return;
   }
 

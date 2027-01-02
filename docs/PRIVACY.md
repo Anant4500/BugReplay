@@ -40,12 +40,12 @@ In this project, record only the demo shop and test data.
 
 ## How long it is kept
 
-| Data                           | Kept                                     |
-| ------------------------------ | ---------------------------------------- |
-| Recordings                     | 14 days, or until the owner deletes them |
-| Errors: type, message, stack   | 90 days after they last happened         |
-| Ended sharing links and logins | Until the next hourly cleanup            |
-| Files without a recording      | One day                                  |
+| Data                                           | Kept                                     |
+| ---------------------------------------------- | ---------------------------------------- |
+| Recordings                                     | 14 days, or until the owner deletes them |
+| Errors: type, message, stack                   | 90 days after they last happened         |
+| Ended sharing links, password links and logins | Until the next hourly cleanup            |
+| Files without a recording                      | One day                                  |
 
 A deleted recording disappears at once. Its files and data are removed within minutes. Its id and times stay for one
 more day, so that late data from an open page is refused.

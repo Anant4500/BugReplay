@@ -17,6 +17,7 @@
     "services:down": "docker compose down",
     "db:deploy": "npm run migrate:deploy -w @bugreplay/db",
     "db:migrate": "npm run migrate:dev -w @bugreplay/db --",
+    "invite": "npm run invite -w @bugreplay/api --",
     "demo:setup": "npm run demo:setup -w @bugreplay/api --",
     "storage:setup": "npm run storage:setup -w @bugreplay/api",
     "load": "tsx tests/load/run.ts",
@@ -49,5 +50,9 @@
     "typescript": "6.0.3",
     "typescript-eslint": "8.77.0",
     "vitest": "5.1.2"
+  },
+  "overrides": {
+    "effect": "3.22.6",
+    "mysql2": "3.27.0"
   }
 }

@@ -9,7 +9,7 @@ export interface Cursor {
 
 const cursorSchema = z.tuple([z.iso.datetime(), z.uuid()]);
 
-export const encodeCursor = ({ time, id }: Cursor): string =>
+const encodeCursor = ({ time, id }: Cursor): string =>
   Buffer.from(JSON.stringify([time.toISOString(), id])).toString('base64url');
 
 export function decodeCursor(cursor: string): Cursor {
@@ -19,4 +19,15 @@ export function decodeCursor(cursor: string): Cursor {
   } catch {
     throw new AppError('invalid_input', 'The cursor is not valid');
   }
+}
+
+/** Cuts a list to one page. The query must ask for one row more, to see whether there is a next page. */
+export function toPage<T extends { id: string }>(
+  rows: T[],
+  size: number,
+  timeOf: (row: T) => Date,
+): { page: T[]; nextCursor: string | null } {
+  const page = rows.slice(0, size);
+  const end = rows.length > size ? page.at(-1) : undefined;
+  return { page, nextCursor: end ? encodeCursor({ time: timeOf(end), id: end.id }) : null };
 }

@@ -16,6 +16,7 @@ const env = loadWorkerEnv();
 const prisma = createPrismaClient(env.DATABASE_URL);
 const runId = randomUUID();
 const dashboardUrl = 'https://bugreplay.test';
+const mailApi = process.env.MAIL_API_URL!;
 
 const makeError = (type = 'TypeError'): ErrorRecord => ({
   type,
@@ -75,7 +76,7 @@ function fakeMailer() {
 /** The emails that really arrived in Mailpit. */
 async function inbox(address: string): Promise<{ ID: string; Subject: string }[]> {
   const query = encodeURIComponent(`to:"${address}"`);
-  const reply = await fetch(`http://localhost:8025/api/v1/search?query=${query}`);
+  const reply = await fetch(`${mailApi}/search?query=${query}`);
   return ((await reply.json()) as { messages: { ID: string; Subject: string }[] }).messages;
 }
 
@@ -85,7 +86,7 @@ const alertsOf = (projectId: string) =>
 afterAll(async () => {
   // Mailpit is shared with development, so only the emails of this run are removed.
   const query = encodeURIComponent(`to:"${runId}.test"`);
-  await fetch(`http://localhost:8025/api/v1/search?query=${query}`, { method: 'DELETE' });
+  await fetch(`${mailApi}/search?query=${query}`, { method: 'DELETE' });
   await prisma.session.deleteMany({ where: { project: { name: runId } } });
   await prisma.project.deleteMany({ where: { name: runId } });
   await prisma.user.deleteMany({ where: { email: { endsWith: `@${runId}.test` } } });
@@ -121,7 +122,7 @@ test('T08: 100 identical errors at once send one real email', { timeout: 15_000 
 
   const messages = await inbox(emails[0]!);
   expect(messages.map(({ Subject }) => Subject)).toEqual([`[${runId}] New error: TypeError`]);
-  const reply = await fetch(`http://localhost:8025/api/v1/message/${messages[0]!.ID}`);
+  const reply = await fetch(`${mailApi}/message/${messages[0]!.ID}`);
   const { Text } = (await reply.json()) as { Text: string };
   const group = await prisma.errorGroup.findFirstOrThrow({ where: { projectId: id } });
   expect(Text).toContain(`${dashboardUrl}/errors/${group.id}`);

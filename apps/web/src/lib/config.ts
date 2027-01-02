@@ -2,6 +2,8 @@ interface RuntimeConfig {
   demoShopUrl?: string;
   /** "closed" if only invited people can create an account. */
   registration?: string;
+  /** "on" if a mail server is set. */
+  emails?: string;
 }
 
 declare global {
@@ -24,3 +26,6 @@ export const apiUrl =
 export const demoShopUrl = config.demoShopUrl || VITE_DEMO_SHOP_URL || undefined;
 
 export const isRegistrationOpen = config.registration !== 'closed';
+
+/** In development, there is no setting, and Mailpit catches every email. */
+export const areEmailsOn = (config.emails ?? 'on') === 'on';

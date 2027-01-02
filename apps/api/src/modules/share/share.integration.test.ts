@@ -33,11 +33,12 @@ const buildApp = (db: PrismaClient = prisma) =>
     storage,
     queueErrors: () => Promise.resolve(),
     queueDeletion: () => Promise.resolve(),
+    queuePasswordEmail: () => Promise.resolve(),
     bcryptCost: 4,
     healthChecks: { database: up, redis: up, storage: up },
     limiterStore: () => new MemoryStore(),
     ingestUsage: {
-      getToday: () => Promise.resolve(0),
+      getToday: () => Promise.resolve({ bytes: 0, rows: 0 }),
       addToday: () => Promise.resolve(),
       addUnzipped: () => Promise.resolve(0),
     },

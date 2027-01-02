@@ -1,7 +1,7 @@
 import type { PrismaClient } from '@bugreplay/db';
 import type { Role } from '@bugreplay/shared';
-import { z } from 'zod';
 import { AppError } from '../../lib/app-error.ts';
+import { isUuid } from '../../lib/is-uuid.ts';
 import { hashShareToken } from '../share/share-token.ts';
 
 export type ProjectAccess = ReturnType<typeof createProjectAccess>;
@@ -12,7 +12,7 @@ export type ProjectAccess = ReturnType<typeof createProjectAccess>;
  */
 export function createProjectAccess(prisma: PrismaClient) {
   async function requireMember(userId: string, projectId: string): Promise<Role> {
-    const member = z.uuid().safeParse(projectId).success
+    const member = isUuid(projectId)
       ? await prisma.member.findUnique({
           where: { projectId_userId: { projectId, userId }, project: { deletedAt: null } },
           select: { role: true },
@@ -27,7 +27,7 @@ export function createProjectAccess(prisma: PrismaClient) {
     requireMember,
     /** For recordings that are opened by their own id. Returns the id of their project. */
     async requireSessionMember(userId: string, sessionId: string): Promise<string> {
-      const session = z.uuid().safeParse(sessionId).success
+      const session = isUuid(sessionId)
         ? await prisma.session.findFirst({
             where: {
               id: sessionId,
@@ -84,7 +84,7 @@ export function createProjectAccess(prisma: PrismaClient) {
     },
     /** For errors that are opened by their own id. */
     async requireErrorMember(userId: string, errorId: string): Promise<void> {
-      const group = z.uuid().safeParse(errorId).success
+      const group = isUuid(errorId)
         ? await prisma.errorGroup.findFirst({
             where: { id: errorId, project: { deletedAt: null, members: { some: { userId } } } },
             select: { id: true },

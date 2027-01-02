@@ -9,13 +9,19 @@ import {
   type ErrorResponse,
   type IngestBatch,
 } from '@bugreplay/shared';
-import { chunkKey, createStorage, type ChunkStorage } from '@bugreplay/storage';
+import { chunkKey, createStorage, recordingPrefix, type ChunkStorage } from '@bugreplay/storage';
 import { MemoryStore } from 'express-rate-limit';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, expect, test, vi } from 'vitest';
 import { createApp } from '../../app.ts';
 import { loadApiEnv } from '../../env.ts';
 import { createAccessTokens } from '../auth/access-token.ts';
+import {
+  ERRORS_PER_STRIP,
+  PARTS_PER_STRIP,
+  readStripRows,
+  SECONDS_PER_STRIP,
+} from './load-strips.ts';
 import { CHUNKS_PER_PAGE } from './recording-reader.ts';
 import { SESSIONS_PER_PAGE } from './sessions.service.ts';
 
@@ -38,11 +44,12 @@ function buildApp(options: { prisma?: PrismaClient; storage?: ChunkStorage } = {
     storage,
     queueErrors: ({ sessionId }) => Promise.resolve(void queuedErrors.push(sessionId)),
     queueDeletion: (job) => Promise.resolve(void deletions.push(job)),
+    queuePasswordEmail: () => Promise.resolve(),
     bcryptCost: 4,
     healthChecks: { database: up, redis: up, storage: up },
     limiterStore: () => new MemoryStore(),
     ingestUsage: {
-      getToday: () => Promise.resolve(0),
+      getToday: () => Promise.resolve({ bytes: 0, rows: 0 }),
       addToday: () => Promise.resolve(),
       addUnzipped: () => Promise.resolve(0),
     },
@@ -523,4 +530,55 @@ test('the list shows how busy a visit was and where it broke, without reading th
   const { sessions } = await listSessions(owner, id);
   expect(sessions[0]!.strip).toEqual({ bars: [100, 0, 0, 50], errors: [3] });
   await prisma.errorGroup.delete({ where: { id: group.id } });
+});
+
+test('an id in capital letters means the same recording, and its files can be deleted', async () => {
+  const { owner, id, publicKey } = await setUp();
+  const batch = makeBatch();
+  const sessionId = batch.sessionId.toUpperCase();
+  expect((await send(publicKey, { ...batch, sessionId })).status).toBe(202);
+
+  const { chunks } = await listChunks(owner, batch.sessionId);
+  expect(await download(chunks[0]!.url)).toMatchObject({ url: batch.url });
+  // The worker deletes what it finds under this name.
+  const files: string[] = [];
+  for await (const group of storage.listFiles(recordingPrefix(id, sessionId))) {
+    files.push(...group.map(({ key }) => key));
+  }
+  expect(files).toEqual([chunkKey(id, batch.sessionId, 0)]);
+});
+
+test('a made-up visit with far too many parts cannot fill the memory of the list', async () => {
+  const { owner, id } = await setUp();
+  const { sessionId } = makeBatch();
+  await prisma.session.create({
+    data: { id: sessionId, projectId: id, startUrl: website, browser: 'x' },
+  });
+  await prisma.$executeRaw`
+    INSERT INTO chunks (session_id, seq, s3_key, bytes, started_at, activity)
+    SELECT ${sessionId}::uuid, n, 'x', 1, now() + n * interval '1 second', '{1}'
+    FROM generate_series(0, 4999) AS n`;
+  const group = await prisma.errorGroup.create({
+    data: {
+      ...{ projectId: id, fingerprint: 'x', type: 'x', message: 'x', stack: '' },
+      ...{ firstSeenAt: new Date(), lastSeenAt: new Date() },
+    },
+  });
+  await prisma.$executeRaw`
+    INSERT INTO error_events (session_id, seq, position, group_id, occurred_at, received_at)
+    SELECT ${sessionId}::uuid, n, 0, ${group.id}::uuid, now(), now()
+    FROM generate_series(0, 4999) AS n`;
+
+  const { sessions } = await listSessions(owner, id);
+  expect(sessions[0]!.strip?.bars).toHaveLength(60);
+  // What the database sends, and not only what is left of it in the end.
+  const { parts, errors } = await readStripRows(prisma, [sessionId]);
+  expect([parts.length, errors.length]).toEqual([PARTS_PER_STRIP, ERRORS_PER_STRIP]);
+
+  // Parts that claim to be very long are limited by their total length.
+  await prisma.$executeRaw`
+    UPDATE chunks SET activity = array_fill(1, ARRAY[120]) WHERE session_id = ${sessionId}::uuid`;
+  const long = await readStripRows(prisma, [sessionId]);
+  const seconds = long.parts.reduce((sum, { activity }) => sum + activity.length, 0);
+  expect(seconds).toBe(SECONDS_PER_STRIP);
 });

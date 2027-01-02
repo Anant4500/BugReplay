@@ -67,7 +67,7 @@ Everything is TypeScript. The reasons behind the choices are in [DECISIONS.md](d
 | The limit                | About 300 per second. Then one processor core of the API is full |
 | Compression              | 77% less data, for a visit to the demo shop                      |
 | Size of the SDK          | 28 KB compressed                                                 |
-| Automatic tests          | 485, from single parts to a real browser with real services      |
+| Automatic tests          | 531, from single parts to a real browser with real services      |
 
 The load ran for 45 seconds on a laptop (Intel i5-13450HX) with the production containers and real recorded batches. The
 load generator ran on the same laptop. A visitor sends one batch every five seconds, so 200 per second are about 1,000

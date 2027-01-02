@@ -1,4 +1,4 @@
-import { emailSchema, parseEnv } from '@bugreplay/shared';
+import { parseEnv } from '@bugreplay/shared';
 import { storageEnvSchema } from '@bugreplay/storage';
 import { z } from 'zod';
 
@@ -8,12 +8,8 @@ const apiEnvSchema = storageEnvSchema.safeExtend({
   JWT_ACCESS_SECRET: z.string().min(32, 'must be at least 32 characters'),
   /** How many proxies stand before the API. Without it, all visitors would share one limit. */
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
-  /** Only these people can create an account, separated by commas. Without it, everyone can. */
-  REGISTRATION_EMAILS: z
-    .string()
-    .transform((text) => text.split(',').map((email) => email.trim()))
-    .pipe(z.array(emailSchema))
-    .optional(),
+  /** If closed, accounts are created on the server with scripts/invite.ts. */
+  REGISTRATION: z.enum(['open', 'closed']).default('open'),
   /** The project of the demo shop, if there is one. */
   DEMO_PROJECT_KEY: z
     .string()

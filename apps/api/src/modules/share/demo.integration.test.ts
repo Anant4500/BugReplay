@@ -25,6 +25,7 @@ const buildApp = (demoProjectKey?: string) =>
     storage: {} as ChunkStorage,
     queueErrors: () => Promise.resolve(),
     queueDeletion: () => Promise.resolve(),
+    queuePasswordEmail: () => Promise.resolve(),
     bcryptCost: 4,
     healthChecks: { database: up, redis: up, storage: up },
     limiterStore: () => new MemoryStore(),

@@ -1,15 +1,13 @@
 import type { ErrorDetail, ErrorStatus } from '@bugreplay/shared';
-import { isAxiosError } from 'axios';
-import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { Button } from '../components/Button.tsx';
 import { describeError } from '../components/ErrorRow.tsx';
 import { Page, PageProblem } from '../components/Page.tsx';
 import { useShellProject } from '../components/shell-project.ts';
-import { toErrorResponse } from '../lib/api.ts';
 import { formatCount, statusLabels, useError, useSetErrorStatus } from '../lib/errors.ts';
 import { formatAgo, formatDate } from '../lib/format-date.ts';
 import { shortUrl } from '../lib/format-url.ts';
+import { useAction } from '../lib/use-action.ts';
 
 const actions: Record<ErrorStatus, { label: string; status: ErrorStatus }[]> = {
   open: [
@@ -34,20 +32,7 @@ const statusColors: Record<ErrorStatus, string> = {
 
 function StatusSection({ error }: { error: ErrorDetail }) {
   const setStatus = useSetErrorStatus();
-  const [pending, setPending] = useState(false);
-  const [problem, setProblem] = useState<string>();
-
-  async function change(status: ErrorStatus) {
-    setPending(true);
-    setProblem(undefined);
-    try {
-      await setStatus(error.id, status);
-    } catch (caught) {
-      setProblem(toErrorResponse(caught).error);
-    } finally {
-      setPending(false);
-    }
-  }
+  const { pending, problem, run } = useAction();
 
   return (
     <section aria-label="Status" className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
@@ -57,7 +42,7 @@ function StatusSection({ error }: { error: ErrorDetail }) {
             key={status}
             look={index === 0 ? 'primary' : 'secondary'}
             disabled={pending}
-            onClick={() => void change(status)}
+            onClick={() => void run(() => setStatus(error.id, status))}
           >
             {label}
           </Button>
@@ -122,19 +107,7 @@ export function ErrorPage() {
   const { data: error, error: problem } = useError(id);
   useShellProject(error?.projectId);
 
-  if (problem) {
-    const missing = isAxiosError(problem) && problem.response?.status === 404;
-    return (
-      <PageProblem
-        title={missing ? 'Error not found' : 'This error could not be loaded'}
-        text={
-          missing
-            ? 'It does not exist, or you do not have access to it.'
-            : toErrorResponse(problem).error
-        }
-      />
-    );
-  }
+  if (problem) return <PageProblem thing="error" error={problem} />;
   if (!error) {
     return (
       <Page>

@@ -44,7 +44,7 @@
 		handle /config.js {
 			header Content-Type "text/javascript; charset=utf-8"
 			header Cache-Control no-store
-			respond `window.bugreplayConfig = { demoShopUrl: "{$SHOP_URL}", registration: "{$REGISTRATION:open}" };`
+			respond `window.bugreplayConfig = { demoShopUrl: "{$SHOP_URL}", registration: "{$REGISTRATION:open}", emails: "{$EMAILS:off}" };`
 		}
 		handle {
 			header Cache-Control no-cache
@@ -73,7 +73,12 @@
 
 # The recordings. Every address needs a signature from the API that ends after five minutes.
 {$FILES_ADDRESS} {
-	header -Server
+	header {
+		-Server
+		# The files come from strangers. A browser that opens one must neither guess its type nor run anything.
+		X-Content-Type-Options nosniff
+		Content-Security-Policy "default-src 'none'; sandbox"
+	}
 	@read method GET HEAD OPTIONS
 	handle @read {
 		reverse_proxy storage:8333

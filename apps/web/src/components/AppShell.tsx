@@ -152,9 +152,16 @@ function Account() {
   return (
     <div className="mt-auto flex flex-col gap-3 border-t border-line pt-4 text-sm">
       <ThemeSwitch />
-      <span className="truncate text-soft" title={user?.email}>
-        {user?.email}
-      </span>
+      {user && (
+        <Link
+          to="/account"
+          aria-label={`Account of ${user.email}`}
+          title={user.email}
+          className="truncate text-soft hover:text-ink hover:underline"
+        >
+          {user.email}
+        </Link>
+      )}
       <Button disabled={pending} onClick={() => void logOut()}>
         Log out
       </Button>

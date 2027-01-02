@@ -37,8 +37,11 @@ const prisma = createPrismaClient(e2eEnv.DATABASE_URL);
 const storage = createStorage(storageEnvSchema.parse(e2eEnv));
 const password = 'only for this test';
 
-/** Creates a user and logs in on the login page. Registering would soon reach its hourly limit. */
-export async function logIn(page: Page): Promise<string> {
+/**
+ * Creates a user and logs in on the login page. Registering would soon reach its hourly limit. Returns the
+ * access token, or the email if the test needs that.
+ */
+export async function logIn(page: Page, result: 'token' | 'email' = 'token'): Promise<string> {
   const email = `${randomUUID()}@e2e.test`;
   await prisma.user.create({ data: { email, passwordHash: await bcrypt.hash(password, 4) } });
   await page.goto('/login');
@@ -48,10 +51,10 @@ export async function logIn(page: Page): Promise<string> {
   await page.getByRole('button', { name: 'Log in' }).click();
   const { accessToken } = authResponseSchema.parse(await (await answer).json());
   await page.getByRole('heading', { name: 'Projects' }).waitFor();
-  return accessToken;
+  return result === 'email' ? email : accessToken;
 }
 
-const mailUrl = 'http://localhost:8025/api/v1';
+const mailUrl = e2eEnv.MAIL_API_URL;
 const searchUrl = (email: string) =>
   `${mailUrl}/search?query=${encodeURIComponent(`to:"${email}"`)}`;
 

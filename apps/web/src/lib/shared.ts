@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { apiUrl } from './session.ts';
+import { apiUrl } from './config.ts';
 
 /**
  * The secret stands after the "#". Browsers never send that part to a server, so it cannot end up in

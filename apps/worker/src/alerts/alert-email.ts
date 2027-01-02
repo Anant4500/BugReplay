@@ -1,3 +1,5 @@
+import type { Email } from './mailer.ts';
+
 export interface AlertEmailData {
   projectName: string;
   reason: 'new' | 'returned';
@@ -6,12 +8,6 @@ export interface AlertEmailData {
   /** The error's page in the dashboard. The only link in the email. */
   errorUrl: string;
   settingsUrl: string;
-}
-
-export interface AlertEmail {
-  subject: string;
-  text: string;
-  html: string;
 }
 
 const MAX_LENGTH = 300;
@@ -40,7 +36,7 @@ const escapeHtml = (text: string) =>
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
 
-export function createAlertEmail(data: AlertEmailData): AlertEmail {
+export function createAlertEmail(data: AlertEmailData): Email {
   const project = cleanForEmail(data.projectName);
   const type = cleanForEmail(data.type) || 'Error';
   const message = cleanForEmail(data.message);

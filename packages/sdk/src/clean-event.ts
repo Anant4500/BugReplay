@@ -1,14 +1,16 @@
+import {
+  FULL_SNAPSHOT,
+  INCREMENTAL,
+  META,
+  PLUGIN,
+  SOURCE_INPUT,
+  SOURCE_MUTATION,
+} from '@bugreplay/shared/rrweb-events';
 import type { eventWithTime, serializedNodeWithId } from '@rrweb/types';
 import { cleanText } from './clean-text.ts';
 import { cleanUrl, maskInput } from './masking.ts';
 
-// rrweb exports these numbers as TypeScript enums. Using them would load its code a second time.
-const FULL_SNAPSHOT = 2;
-const INCREMENTAL = 3;
-const META = 4;
-const PLUGIN = 6;
-const SOURCE_MUTATION = 0;
-const SOURCE_INPUT = 5;
+/** rrweb's number for an element. */
 const ELEMENT_NODE = 2;
 
 type Attributes = Record<string, unknown>;

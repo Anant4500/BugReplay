@@ -21,5 +21,7 @@ export const integrationEnv = {
   WEB_ORIGIN: process.env.WEB_ORIGIN!,
   SMTP_URL: process.env.SMTP_URL!,
   MAIL_FROM: process.env.MAIL_FROM!,
+  /** Mailpit, where the tests read the emails that arrived. */
+  MAIL_API_URL: process.env.MAIL_API_URL ?? 'http://localhost:8025/api/v1',
   JWT_ACCESS_SECRET: 'a-test-secret-with-at-least-32-characters',
 };

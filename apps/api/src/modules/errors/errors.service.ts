@@ -6,7 +6,7 @@ import type {
   ErrorStatus,
   ErrorSummary,
 } from '@bugreplay/shared';
-import { decodeCursor, encodeCursor } from '../../lib/cursor.ts';
+import { decodeCursor, toPage } from '../../lib/cursor.ts';
 import type { ProjectAccess } from '../projects/project-access.ts';
 import { errorFile } from './error-file.ts';
 
@@ -109,12 +109,8 @@ export function createErrorsService(prisma: PrismaClient, access: ProjectAccess)
         orderBy: [{ lastSeenAt: 'desc' }, { id: 'desc' }],
         take: ERRORS_PER_PAGE + 1,
       });
-      const page = rows.slice(0, ERRORS_PER_PAGE);
-      const end = rows.length > ERRORS_PER_PAGE ? page.at(-1) : undefined;
-      return {
-        errors: page.map(toErrorSummary),
-        nextCursor: end ? encodeCursor({ time: end.lastSeenAt, id: end.id }) : null,
-      };
+      const { page, nextCursor } = toPage(rows, ERRORS_PER_PAGE, (row) => row.lastSeenAt);
+      return { errors: page.map(toErrorSummary), nextCursor };
     },
 
     async setStatus(userId: string, errorId: string, status: ErrorStatus): Promise<ErrorDetail> {

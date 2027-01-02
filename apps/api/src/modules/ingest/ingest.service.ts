@@ -54,7 +54,8 @@ export function createIngestService({
     },
 
     async checkDailyLimit(projectId: string): Promise<void> {
-      if ((await usage.getToday(projectId)) >= limits.bytesPerProjectPerDay) {
+      const { bytes, rows } = await usage.getToday(projectId);
+      if (bytes >= limits.bytesPerProjectPerDay || rows >= limits.rowsPerProjectPerDay) {
         // Not "rate_limited": the SDK would keep trying all day. This answer makes it stop.
         throw new AppError('daily_limit', 'The project has reached its daily limit');
       }
@@ -62,13 +63,14 @@ export function createIngestService({
 
     async receive({ projectId, body, isCompressed, userAgent }: IncomingBody): Promise<void> {
       // Counted before reading, so broken batches use up the limit too.
-      await usage.addToday(projectId, body.length);
+      await usage.addToday(projectId, { bytes: body.length, rows: 1 });
       const json = isCompressed ? await unzip(body) : body;
       const thisMinute = await usage.addUnzipped(projectId, json.length);
       if (thisMinute > limits.unzippedBytesPerProjectPerMinute) {
         throw new AppError('rate_limited', 'The project is sending too much data. Try again later');
       }
       const batch = parseBatch(json);
+      if (batch.errors.length > 0) await usage.addToday(projectId, { rows: batch.errors.length });
       const isSaved = await saveBatch({ projectId, batch, body, isCompressed, userAgent });
       // A deleted recording. The SDK gets the usual answer, because trying again would not help.
       if (!isSaved) return;

@@ -86,7 +86,7 @@ On the server:
 ```sh
 git clone https://github.com/Anant4500/BugReplay.git
 cd BugReplay/deploy
-sh setup.sh bugreplay.example.com you@example.com
+sh setup.sh bugreplay.example.com
 docker compose up -d --wait
 ```
 
@@ -97,13 +97,19 @@ certificates and sends each address to its project. BugReplay expects it in the 
 `10.78.0.2`. Then the start is:
 
 ```sh
-sh setup.sh --door bugreplay.example.com you@example.com
+sh setup.sh --door bugreplay.example.com
 docker compose up -d --wait
 ```
 
 The door must send the three names to `bugreplay-web:80`. All parts of BugReplay together can take at most 3.3 GB of memory.
 
-Open your address, create your account with the email you gave, and connect the demo shop:
+Create your account. This prints a link, and the link lets you choose a password:
+
+```sh
+docker compose exec api node apps/api/scripts/invite.ts you@example.com
+```
+
+Then connect the demo shop with your account:
 
 ```sh
 docker compose exec api node apps/api/scripts/setup-demo.ts you@example.com
@@ -129,17 +135,24 @@ So the server fetches updates itself, and GitHub has no key to the server. If a 
 To go back, set `VERSION=` in `.env` to the commit of an older release and run `sh update.sh`. This does not undo a
 change in the database.
 
+## Accounts
+
+Nobody can register by themselves. To give someone an account, run the command with `invite.ts` again with their email, and send
+them the link. It works once, for 48 hours. Afterwards, add them to a project in the dashboard.
+
+The same command helps someone who forgot their password. With a mail server, they can also use "Forgot your password?" on the
+login page.
+
+To let everyone register, set `REGISTRATION: open` at both places in `compose.yml`.
+
 ## Settings
 
 All are in `deploy/.env`. After a change, run `docker compose up -d`.
 
-| Setting                 | Meaning                                                      |
-| ----------------------- | ------------------------------------------------------------ |
-| `OWNER_EMAIL`           | Who can create an account. Several are separated by commas   |
-| `SMTP_URL`, `MAIL_FROM` | The mail server for alerts. Without them, no emails are sent |
-| `VERSION`               | A certain release. Without it, always the newest             |
-
-To let everyone create an account, remove `REGISTRATION_EMAILS` and set `REGISTRATION: open` in `compose.yml`.
+| Setting                 | Meaning                                                                                      |
+| ----------------------- | -------------------------------------------------------------------------------------------- |
+| `SMTP_URL`, `MAIL_FROM` | The mail server for alerts and for links to a new password. Without them, no emails are sent |
+| `VERSION`               | A certain release. Without it, always the newest                                             |
 
 ## Backup
 

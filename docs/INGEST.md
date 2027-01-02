@@ -9,7 +9,7 @@ it, so the checks run from the cheapest to the most expensive.
 | 2     | The project key exists               | 401 `invalid_key`        | Stops             |
 | 3     | The website is on the project's list | 403 `origin_not_allowed` | Stops             |
 | 4     | Requests for this project            | 429 `rate_limited`       | Tries again later |
-| 5     | Data for this project today          | 403 `daily_limit`        | Stops             |
+| 5     | Data and rows for this project today | 403 `daily_limit`        | Stops             |
 | 6     | Body size                            | 413                      | Skips the batch   |
 | 7     | Size after decompression             | 413 `too_large`          | Skips the batch   |
 | 8     | Unzipped data for this project       | 429 `rate_limited`       | Tries again later |
@@ -31,19 +31,20 @@ fingerprint.
 
 ## Limits
 
-| Limit                | Value                                   |
-| -------------------- | --------------------------------------- |
-| Requests per address | 600 a minute                            |
-| Requests per project | 3,000 a minute                          |
-| Data per project     | 500 MB a UTC day, as it arrives         |
-| Unzipped per project | 200 MB a minute                         |
-| JSON of one batch    | 300,000 objects and lists, 2,000 levels |
-| One batch            | 2 MB as it arrives, 5 MB unzipped       |
-| Parts of one batch   | 20,000 events, 20 errors, 200 requests  |
-| Batches per session  | 5,000                                   |
+| Limit                          | Value                                                           |
+| ------------------------------ | --------------------------------------------------------------- |
+| Requests per address           | 600 a minute                                                    |
+| Requests per project           | 3,000 a minute                                                  |
+| Data per project               | 500 MB a UTC day, as it arrives                                 |
+| Batches and errors per project | 200,000 a UTC day, together. Each becomes a row in the database |
+| Unzipped per project           | 200 MB a minute                                                 |
+| JSON of one batch              | 300,000 objects and lists, 2,000 levels                         |
+| One batch                      | 2 MB as it arrives, 5 MB unzipped                               |
+| Parts of one batch             | 20,000 events, 20 errors, 200 requests                          |
+| Batches per session            | 5,000                                                           |
 
-They are in `ingest-limits.ts` in `apps/api` and `packages/shared`. They are first estimates, to be
-checked with the load test in M12.
+They are in `ingest-limits.ts` in `apps/api` and `packages/shared`. The [load test](TESTING.md#load-test)
+shows what the server can handle.
 
 ## Body
 

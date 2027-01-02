@@ -300,7 +300,23 @@ port at all. The API then trusts two proxies, and our own web server believes on
 
 **Every part has a maximum for memory.** A mistake in one project must not stop the others.
 
-**Creating accounts is closed online.** Only the emails in `OWNER_EMAIL` can register. A public demo with open registration would store data of strangers.
+**Creating accounts is closed online.** A public demo with open registration would store data of strangers. The person who runs the
+server creates accounts with a command.
+
+**An invitation is a one-time link, and not a list of allowed emails.** With a list, whoever registers first with such an email gets the
+account. The link proves that the right person received it. It also works without a mail server.
+
+**Invitations and forgotten passwords use the same link.** Both mean: this person may choose a password once.
+
+**The worker makes the link for an email, and not the API.** So its secret is never in the queue, and the API answers the same for
+every email, after the same time.
+
+**A new password ends every login.** People often change it because someone else may know it.
+
+**Batches and errors are counted per day, not only bytes.** Each one is a row in the database, however small it is.
+
+**Strips are read with our own SQL.** Prisma's `take` inside a list loads every row and cuts afterwards. In a test with invented
+visits, opening the list needed 433 MB of memory. Now it needs 36 MB.
 
 **Storage deletes files after 16 days itself.** Our cleanup does it after 14. The rule matters only if the cleanup is broken.
 

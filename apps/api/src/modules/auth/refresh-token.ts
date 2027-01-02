@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import type { PrismaClient } from '@bugreplay/db';
-import { z } from 'zod';
+import { isUuid } from '../../lib/is-uuid.ts';
 
 export const REFRESH_TOKEN_DAYS = 7;
 
@@ -10,7 +10,7 @@ const newExpiry = () => new Date(Date.now() + REFRESH_TOKEN_DAYS * 24 * 60 * 60_
 /** The cookie holds "<login id>.<secret>". The id finds the row, and the secret proves it. */
 function parseToken(token: string): { id: string; secret: string } | null {
   const [id, secret, ...rest] = token.split('.');
-  if (!z.uuid().safeParse(id).success || !id || !secret || rest.length > 0) return null;
+  if (!id || !isUuid(id) || !secret || rest.length > 0) return null;
   return { id, secret };
 }
 

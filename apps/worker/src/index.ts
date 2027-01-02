@@ -8,7 +8,7 @@ import { createMailer } from './alerts/mailer.ts';
 import { createCleanupWorker, scheduleCleanup } from './cleanup/cleanup.worker.ts';
 import { loadWorkerEnv } from './env.ts';
 import { createErrorsWorker } from './errors/errors.worker.ts';
-import { createSystemWorker } from './system.worker.ts';
+import { createPasswordWorker } from './passwords/password.worker.ts';
 
 const env = loadWorkerEnv();
 const prisma = createPrismaClient(env.DATABASE_URL);
@@ -18,10 +18,10 @@ const mailer = createMailer(env.SMTP_URL, env.MAIL_FROM);
 const storage = createStorage(env);
 const alertQueue = createAlertQueue(connection);
 const workers = [
-  createSystemWorker(connection),
   createErrorsWorker(connection, prisma, alertQueue.queueAlert),
   createAlertsWorker(connection, { prisma, mailer, dashboardUrl: env.WEB_ORIGIN }),
   createCleanupWorker(connection, { prisma, storage }),
+  createPasswordWorker(connection, { prisma, mailer, dashboardUrl: env.WEB_ORIGIN }),
 ];
 
 for (const worker of workers) {

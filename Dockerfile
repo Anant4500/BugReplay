@@ -40,7 +40,7 @@ RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund \
   && npm rebuild @prisma/engines \
   && npm cache clean --force
 COPY --from=pages /app/packages/db/src/generated packages/db/src/generated
-COPY packages/db/src/index.ts packages/db/src/
+COPY packages/db/src/*.ts packages/db/src/
 COPY packages/shared/src packages/shared/src
 COPY packages/storage/src packages/storage/src
 COPY apps/api/src apps/api/src

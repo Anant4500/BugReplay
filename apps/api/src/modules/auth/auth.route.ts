@@ -1,4 +1,10 @@
-import { loginSchema, registerSchema } from '@bugreplay/shared';
+import {
+  changePasswordSchema,
+  forgotPasswordSchema,
+  loginSchema,
+  registerSchema,
+  resetPasswordSchema,
+} from '@bugreplay/shared';
 import cookieParser from 'cookie-parser';
 import express, { Router, type CookieOptions, type Request, type Response } from 'express';
 import { AppError } from '../../lib/app-error.ts';
@@ -8,6 +14,7 @@ import { currentUserId, requireAuth } from '../../middleware/require-auth.ts';
 import { requireOrigin } from '../../middleware/require-origin.ts';
 import type { AccessTokens } from './access-token.ts';
 import type { AuthService, Login } from './auth.service.ts';
+import type { PasswordService } from './password.service.ts';
 import { REFRESH_TOKEN_DAYS } from './refresh-token.ts';
 
 export const REFRESH_COOKIE = 'bugreplay_refresh';
@@ -24,6 +31,7 @@ const cookieOptions: CookieOptions = {
 interface AuthRouterOptions {
   webOrigin: string;
   service: AuthService;
+  passwords: PasswordService;
   accessTokens: AccessTokens;
   limiterStore: LimiterStore;
 }
@@ -42,14 +50,9 @@ function readRefreshCookie(req: Request): string | undefined {
 }
 
 export function authRouter(options: AuthRouterOptions): Router {
-  const { webOrigin, service, accessTokens, limiterStore } = options;
+  const { webOrigin, service, passwords, accessTokens, limiterStore } = options;
   const limits = createAuthLimiters(limiterStore);
   const router = Router();
-
-  router.use((_req, res, next) => {
-    res.set('Cache-Control', 'no-store');
-    next();
-  });
 
   router.get('/me', requireAuth(accessTokens), async (req, res) => {
     res.json(await service.getUser(currentUserId(req)));
@@ -64,6 +67,25 @@ export function authRouter(options: AuthRouterOptions): Router {
 
   router.post('/login', ...limits.login, async (req, res) => {
     sendLogin(res, 200, await service.login(parseInput(loginSchema, req.body)));
+  });
+
+  router.post(
+    '/password',
+    requireAuth(accessTokens),
+    limits.changePassword,
+    async (req: Request, res: Response) => {
+      const change = parseInput(changePasswordSchema, req.body);
+      sendLogin(res, 200, await passwords.change(currentUserId(req), change));
+    },
+  );
+
+  router.post('/password/forgot', ...limits.forgotPassword, async (req, res) => {
+    await passwords.forgot(parseInput(forgotPasswordSchema, req.body).email);
+    res.status(202).end();
+  });
+
+  router.post('/password/reset', limits.resetPassword, async (req, res) => {
+    sendLogin(res, 200, await passwords.reset(parseInput(resetPasswordSchema, req.body)));
   });
 
   router.post('/refresh', limits.refresh, async (req, res) => {

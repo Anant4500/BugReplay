@@ -5,6 +5,7 @@ export * from './ingest.ts';
 export * from './overview.ts';
 export * from './projects.ts';
 export * from './retention.ts';
+export * from './rrweb-events.ts';
 export * from './sessions.ts';
 export * from './share.ts';
 export * from './strip.ts';

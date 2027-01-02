@@ -29,6 +29,7 @@ const app = createApp({
   storage: {} as ChunkStorage,
   queueErrors: () => Promise.reject(new Error('not used')),
   queueDeletion: () => Promise.resolve(),
+  queuePasswordEmail: () => Promise.resolve(),
 });
 
 async function newUser() {

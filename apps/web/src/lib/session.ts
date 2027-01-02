@@ -2,8 +2,6 @@ import { authResponseSchema, type AuthResponse, type User } from '@bugreplay/sha
 import { useSyncExternalStore } from 'react';
 import { apiUrl } from './config.ts';
 
-export { apiUrl };
-
 export type Session =
   | { status: 'loading' }
   | { status: 'signed-in'; user: User }

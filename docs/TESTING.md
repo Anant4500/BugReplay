@@ -53,6 +53,11 @@ and that nothing is wider than the screen.
 `demo.e2e.ts` plays a stranger: it finds each bug and watches the replay. It also checks that nothing is recorded without permission, and that the shop
 works while BugReplay is down.
 
+## Other ports
+
+The tests read the addresses of the services from `.env`, or from the environment if they are set there: `DATABASE_URL`, `REDIS_URL`,
+`S3_ENDPOINT`, `SMTP_URL` and `MAIL_API_URL`. Use this if another project has the usual ports.
+
 ## Load test
 
 ```sh

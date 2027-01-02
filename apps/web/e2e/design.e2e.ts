@@ -100,12 +100,18 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await page.getByRole('link', { name: 'Shop' }).waitFor();
       await check(page, 'projects');
 
+      await page.goto('/account');
+      await page.getByRole('heading', { name: 'Change password' }).waitFor();
+      await check(page, 'account');
+
       const context = await browser.newContext({ colorScheme, viewport: { width, height: 900 } });
       const visitor = await context.newPage();
       for (const [name, address, heading] of [
         ['landing', '/', /^Stop guessing/],
         ['login', '/login', 'Log in'],
         ['register', '/register', 'Create an account'],
+        ['forgot password', '/forgot-password', 'Forgot your password?'],
+        ['new password', '/new-password#x', 'Choose a password'],
         ['status', '/status', 'Status'],
         ['shared', link, /localhost/],
         ['ended link', '/shared#nothing', 'This link no longer works'],

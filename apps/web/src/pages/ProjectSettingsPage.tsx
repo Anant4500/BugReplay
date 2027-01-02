@@ -14,8 +14,10 @@ import { ConfirmButton } from '../components/ConfirmButton.tsx';
 import { OneFieldForm } from '../components/OneFieldForm.tsx';
 import { Page, PageTitle } from '../components/Page.tsx';
 import { toErrorResponse } from '../lib/api.ts';
+import { apiUrl } from '../lib/config.ts';
 import { useProjectActions } from '../lib/projects.ts';
-import { apiUrl, useSession } from '../lib/session.ts';
+import { useSession } from '../lib/session.ts';
+import { useAction } from '../lib/use-action.ts';
 import { useCurrentProject } from './ProjectLayout.tsx';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -227,20 +229,7 @@ function MembersSection({ project }: { project: Project }) {
 
 function AlertsSection({ project }: { project: Project }) {
   const { setEmailAlerts } = useProjectActions();
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string>();
-
-  async function change(enabled: boolean) {
-    setPending(true);
-    setError(undefined);
-    try {
-      await setEmailAlerts(project.id, enabled);
-    } catch (caught) {
-      setError(toErrorResponse(caught).error);
-    } finally {
-      setPending(false);
-    }
-  }
+  const { pending, problem, run } = useAction();
 
   return (
     <Section title="Email alerts">
@@ -250,7 +239,10 @@ function AlertsSection({ project }: { project: Project }) {
           checked={project.emailAlerts}
           disabled={pending}
           aria-describedby="alerts-note"
-          onChange={(event) => void change(event.target.checked)}
+          onChange={(event) => {
+            const enabled = event.target.checked;
+            void run(() => setEmailAlerts(project.id, enabled));
+          }}
           className="mt-1 size-4 accent-ink"
         />
         <span className="font-medium">Email me about new errors</span>
@@ -259,9 +251,9 @@ function AlertsSection({ project }: { project: Project }) {
         One email for each new error, and one if a resolved error comes back. This changes only your
         own emails.
       </p>
-      {error && (
+      {problem && (
         <p role="alert" className="mt-2 ml-7 text-sm text-danger">
-          {error}
+          {problem}
         </p>
       )}
     </Section>

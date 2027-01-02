@@ -9,6 +9,11 @@ export const defaultIngestLimits = {
   unzippedBytesPerProjectPerMinute: 200 * 1024 * 1024,
   /** Counted as the data arrives, which is normally compressed. */
   bytesPerProjectPerDay: 500 * 1024 * 1024,
+  /**
+   * Every batch and every error becomes a row in the database, however small it is. This is enough for more
+   * than 250 hours of visits a day.
+   */
+  rowsPerProjectPerDay: 200_000,
 };
 
 export type IngestLimits = typeof defaultIngestLimits;

@@ -6,6 +6,7 @@ import { createApp } from './app.ts';
 import { loadApiEnv } from './env.ts';
 import { createCleanupQueue } from './lib/cleanup-queue.ts';
 import { createErrorQueue } from './lib/error-queue.ts';
+import { createPasswordQueue } from './lib/password-queue.ts';
 import { redisLimiterStore } from './middleware/rate-limit.ts';
 import { createIngestUsage } from './modules/ingest/ingest-usage.ts';
 
@@ -17,6 +18,7 @@ redis.on('error', (error) => console.error(`Redis: ${describeError(error)}`));
 
 const errorQueue = createErrorQueue(redis);
 const cleanupQueue = createCleanupQueue(redis);
+const passwordQueue = createPasswordQueue(redis);
 
 const app = createApp({
   webOrigin: env.WEB_ORIGIN,
@@ -25,8 +27,9 @@ const app = createApp({
   storage,
   queueErrors: errorQueue.queueErrors,
   queueDeletion: cleanupQueue.queueDeletion,
+  queuePasswordEmail: passwordQueue.queuePasswordEmail,
   demoProjectKey: env.DEMO_PROJECT_KEY,
-  registrationEmails: env.REGISTRATION_EMAILS,
+  isRegistrationOpen: env.REGISTRATION === 'open',
   trustProxyHops: env.TRUST_PROXY_HOPS,
   limiterStore: redisLimiterStore(redis),
   ingestUsage: createIngestUsage(redis),
@@ -52,6 +55,7 @@ function shutdown() {
     void Promise.allSettled([
       errorQueue.close(),
       cleanupQueue.close(),
+      passwordQueue.close(),
       prisma.$disconnect(),
     ]).finally(() => {
       redis.disconnect();

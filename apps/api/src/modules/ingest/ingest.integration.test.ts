@@ -51,6 +51,7 @@ function buildApp(
     storage,
     queueErrors,
     queueDeletion: () => Promise.resolve(),
+    queuePasswordEmail: () => Promise.resolve(),
     bcryptCost: 4,
     healthChecks: { database: up, redis: up, storage: up },
     limiterStore: isRealRedis ? () => new MemoryStore() : redisLimiterStore(connection),
@@ -195,10 +196,25 @@ test('the daily limit counts bytes, also of broken batches, for each project', a
   expect(reply.body).toMatchObject({ code: 'daily_limit' });
   expect((await send(quiet.publicKey, { to })).status).toBe(202);
 
-  expect(await usage.getToday(busy.id)).toBe(1200);
+  expect(await usage.getToday(busy.id)).toEqual({ bytes: 1200, rows: 2 });
   for (const key of await redis.keys(`test:${runId}:${busy.id}:*`)) {
     expect(await redis.ttl(key)).toBeGreaterThan(0);
   }
+});
+
+test('the daily limit counts batches and errors too, because tiny ones can fill the database', async () => {
+  const to = buildApp({ rowsPerProjectPerDay: 5 });
+  const [busy, quiet] = await Promise.all([newProject(), newProject()]);
+  const error = { type: 'Error', message: 'x', stack: '', at: Date.now() };
+  const withErrors = gzipSync(JSON.stringify({ ...batch(), errors: [error, error, error] }));
+  expect((await send(busy.publicKey, { to, body: withErrors })).status).toBe(202);
+  expect((await send(busy.publicKey, { to })).status).toBe(202);
+  expect(await usage.getToday(busy.id)).toMatchObject({ rows: 5 });
+
+  const reply = await send(busy.publicKey, { to });
+  expect(reply.status).toBe(403);
+  expect(reply.body).toMatchObject({ code: 'daily_limit' });
+  expect((await send(quiet.publicKey, { to })).status).toBe(202);
 });
 
 test('small requests that unzip into a lot of work are limited for each project', async () => {

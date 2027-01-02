@@ -12,12 +12,10 @@ export function sessionsRouter(service: SessionsService, accessTokens: AccessTok
 
   router.get('/projects/:id/sessions', auth, async (req, res) => {
     const query = parseInput(sessionQuerySchema, req.query);
-    res.set('Cache-Control', 'no-store');
     res.json(await service.listSessions(currentUserId(req), String(req.params.id), query));
   });
 
   router.get('/sessions/:id', auth, async (req, res) => {
-    res.set('Cache-Control', 'no-store');
     res.json(await service.getSession(currentUserId(req), String(req.params.id)));
   });
 
@@ -28,8 +26,6 @@ export function sessionsRouter(service: SessionsService, accessTokens: AccessTok
 
   router.get('/sessions/:id/chunks', auth, async (req, res) => {
     const { after } = parseInput(chunkQuerySchema, req.query);
-    // The answer contains links that work without a login.
-    res.set('Cache-Control', 'no-store');
     res.json(await service.listChunks(currentUserId(req), String(req.params.id), after));
   });
 

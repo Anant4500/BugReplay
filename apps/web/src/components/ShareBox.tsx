@@ -1,10 +1,11 @@
 import { newShareSchema, SHARE_DAYS, type SessionDetail } from '@bugreplay/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useId, useState } from 'react';
-import { api, toErrorResponse } from '../lib/api.ts';
+import { api } from '../lib/api.ts';
 import { formatDate } from '../lib/format-date.ts';
 import { recordingKey } from '../lib/sessions.ts';
 import { sharedLink } from '../lib/shared.ts';
+import { useAction } from '../lib/use-action.ts';
 import { Button } from './Button.tsx';
 import { ConfirmButton } from './ConfirmButton.tsx';
 import { CopyButton } from './CopyButton.tsx';
@@ -22,8 +23,7 @@ export function ShareBox({ sessionId, share }: ShareBoxProps) {
   const [days, setDays] = useState(7);
   // Only here, and only until the page closes. The server cannot show it again.
   const [link, setLink] = useState<string>();
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string>();
+  const { pending, problem, run } = useAction();
   const [linkId, boxId] = [useId(), useId()];
   const path = `/api/sessions/${encodeURIComponent(sessionId)}/share`;
 
@@ -38,18 +38,6 @@ export function ShareBox({ sessionId, share }: ShareBoxProps) {
     const { token, expiresAt } = newShareSchema.parse((await api.post(path, { days })).data);
     setLink(sharedLink(token));
     showShare({ expiresAt });
-  }
-
-  async function createFirst() {
-    setPending(true);
-    setError(undefined);
-    try {
-      await create();
-    } catch (caught) {
-      setError(toErrorResponse(caught).error);
-    } finally {
-      setPending(false);
-    }
   }
 
   async function stop() {
@@ -139,14 +127,14 @@ export function ShareBox({ sessionId, share }: ShareBoxProps) {
               />
             </>
           ) : (
-            <Button look="primary" disabled={pending} onClick={() => void createFirst()}>
+            <Button look="primary" disabled={pending} onClick={() => void run(create)}>
               Create link
             </Button>
           )}
         </div>
-        {error && (
+        {problem && (
           <p role="alert" className="mt-3 text-sm text-danger">
-            {error}
+            {problem}
           </p>
         )}
       </section>

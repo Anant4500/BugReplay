@@ -1,9 +1,14 @@
 import { createTransport } from 'nodemailer';
-import type { AlertEmail } from './alert-email.ts';
+
+export interface Email {
+  subject: string;
+  text: string;
+  html: string;
+}
 
 export interface Mailer {
   /** Resolves when the mail server has accepted the email. */
-  send: (to: string, email: AlertEmail) => Promise<void>;
+  send: (to: string, email: Email) => Promise<void>;
   close: () => void;
 }
 

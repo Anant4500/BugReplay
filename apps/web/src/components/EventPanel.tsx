@@ -9,7 +9,11 @@ const MAX_ROWS = 1000;
 
 type Entry = ConsoleEntry | RequestEntry | VisitorEntry;
 
-const levelLabels: Record<string, string> = { error: 'Console error', warn: 'Console warning' };
+/** A map and not an object, because a made-up level could be "__proto__". */
+const levelLabels = new Map([
+  ['error', 'Console error'],
+  ['warn', 'Console warning'],
+]);
 
 // Everything here comes from a stranger's page. React writes it as text, so tags inside a message
 // are shown and never run.
@@ -56,7 +60,7 @@ function EntryLine({ entry }: { entry: Entry }) {
       icon="message"
       tone={level === 'error' ? 'danger' : level === 'warn' ? 'warn' : 'normal'}
       title={text}
-      note={levelLabels[level] ?? level}
+      note={levelLabels.get(level) ?? level}
     />
   );
 }

@@ -1,5 +1,5 @@
 import { healthResponseSchema, type HealthResponse } from '@bugreplay/shared';
-import { apiUrl } from './session.ts';
+import { apiUrl } from './config.ts';
 
 export async function fetchHealth(): Promise<HealthResponse> {
   const response = await fetch(`${apiUrl}/health`, { signal: AbortSignal.timeout(5000) });

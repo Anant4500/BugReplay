@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { toErrorResponse } from '../lib/api.ts';
+import { useAction } from '../lib/use-action.ts';
 import { Button } from './Button.tsx';
 
 interface ConfirmButtonProps {
@@ -15,20 +15,11 @@ interface ConfirmButtonProps {
 export function ConfirmButton(props: ConfirmButtonProps) {
   const { label, warning, confirmLabel, cancelLabel, onConfirm } = props;
   const [step, setStep] = useState<'start' | 'asking' | 'cancelled'>('start');
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string>();
+  const { pending, problem, run } = useAction();
 
   async function confirm() {
-    setPending(true);
-    setError(undefined);
-    try {
-      await onConfirm();
-      setStep('cancelled');
-    } catch (caught) {
-      setError(toErrorResponse(caught).error);
-    } finally {
-      setPending(false);
-    }
+    await onConfirm();
+    setStep('cancelled');
   }
 
   if (step !== 'asking') {
@@ -43,13 +34,13 @@ export function ConfirmButton(props: ConfirmButtonProps) {
   return (
     <div role="group" aria-label={label} className="max-w-2xl rounded-lg border border-danger p-4">
       <p>{warning}</p>
-      {error && (
+      {problem && (
         <p role="alert" className="mt-2 text-sm text-danger">
-          {error}
+          {problem}
         </p>
       )}
       <div className="mt-4 flex flex-wrap gap-3">
-        <Button look="danger" disabled={pending} onClick={() => void confirm()}>
+        <Button look="danger" disabled={pending} onClick={() => void run(confirm)}>
           {confirmLabel}
         </Button>
         <Button autoFocus disabled={pending} onClick={() => setStep('cancelled')}>

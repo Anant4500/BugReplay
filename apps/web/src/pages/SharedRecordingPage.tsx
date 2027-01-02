@@ -1,9 +1,8 @@
 import { sharedRecordingSchema } from '@bugreplay/shared';
 import { useQuery } from '@tanstack/react-query';
-import { isAxiosError } from 'axios';
 import { useCallback, useMemo } from 'react';
 import { useLocation } from 'react-router';
-import { Page, PageTitle } from '../components/Page.tsx';
+import { isMissing, Page, PageTitle } from '../components/Page.tsx';
 import { RecordingHeader, RecordingPlayer } from '../components/RecordingPlayer.tsx';
 import { toErrorResponse } from '../lib/api.ts';
 import { formatDate } from '../lib/format-date.ts';
@@ -22,7 +21,7 @@ function SharedRecording({ token }: { token: string }) {
   );
 
   if (details.isError) {
-    const ended = isAxiosError(details.error) && details.error.response?.status === 404;
+    const ended = isMissing(details.error);
     return (
       <Page narrow>
         <PageTitle>

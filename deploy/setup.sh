@@ -1,8 +1,8 @@
 #!/bin/sh
 # Writes the settings of this server into .env, with new random secrets.
-#   sh setup.sh bugreplay.example.com you@example.com
+#   sh setup.sh bugreplay.example.com
 # If another web server on this machine already has the ports 80 and 443 (see compose.door.yml):
-#   sh setup.sh --door bugreplay.example.com you@example.com
+#   sh setup.sh --door bugreplay.example.com
 set -eu
 cd "$(dirname "$0")"
 
@@ -12,9 +12,8 @@ if [ "${1:-}" = --door ]; then
   shift
 fi
 domain="${1:-}"
-email="${2:-}"
-if [ -z "$domain" ] || [ -z "$email" ]; then
-  echo "Usage: sh setup.sh [--door] bugreplay.example.com you@example.com" >&2
+if [ -z "$domain" ]; then
+  echo "Usage: sh setup.sh [--door] bugreplay.example.com" >&2
   exit 1
 fi
 if [ -e .env ]; then
@@ -35,8 +34,6 @@ SITE_URL=https://$domain
 SHOP_URL=https://shop.$domain
 FILES_URL=https://files.$domain
 
-# Only this person can create an account.
-OWNER_EMAIL=$email
 DEMO_PROJECT_KEY=pk_demo_shop
 
 # Secrets of this server. Never share or commit them.
@@ -44,7 +41,7 @@ POSTGRES_PASSWORD=$(random)
 JWT_ACCESS_SECRET=$(random)
 S3_SECRET_ACCESS_KEY=$(random)
 
-# Optional. Without a mail server, no alert emails are sent.
+# Optional. Without a mail server, no alerts and no links for a new password are sent.
 # SMTP_URL=smtps://user:password@smtp.example.com:465
 # MAIL_FROM=BugReplay <alerts@example.com>
 EOF

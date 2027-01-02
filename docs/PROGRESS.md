@@ -29,6 +29,9 @@
 - **M12 Ship, part 1:** production containers with HTTPS, a release workflow, daily backups, the npm package, a load test
   and the deployment guide. All of it was tried on a PC
 
+- **Review:** an audit of the code and its security. Duplicates were merged, all weaknesses that were found are fixed, and
+  passwords can be changed and reset
+
 ## Next
 
 - **M12 Ship, part 2:** the server, the live link and the first npm release
@@ -38,5 +41,5 @@
 - Errors in recordings from before M7 are not grouped.
 - Recordings from before the design step have no strip.
 - The SDK can be published, but is not on npm yet.
-- No mail provider is chosen. Without one, the live version sends no alerts.
+- No mail provider is chosen. Without one, the live version sends no alerts and no links for a new password.
 - The storage's own delete rule is saved and read back in a test. That it really deletes after 16 days was not waited for.

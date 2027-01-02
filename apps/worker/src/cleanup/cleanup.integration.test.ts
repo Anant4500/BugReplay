@@ -122,6 +122,9 @@ test('errors, links and logins go when their time is over, and others stay', asy
   await prisma.refreshToken.createMany({
     data: [ended, working].map((expiresAt) => ({ userId: user.id, tokenHash: 'x', expiresAt })),
   });
+  await prisma.passwordLink.create({
+    data: { userId: user.id, tokenHash: randomUUID(), expiresAt: ended },
+  });
   const seen = (groupId: string, days: number) =>
     prisma.errorGroup.update({
       where: { id: groupId },
@@ -137,6 +140,7 @@ test('errors, links and logins go when their time is over, and others stay', asy
   expect(await prisma.refreshToken.findMany({ where: { userId: user.id } })).toMatchObject([
     { expiresAt: working },
   ]);
+  expect(await prisma.passwordLink.count({ where: { userId: user.id } })).toBe(0);
   expect(await prisma.errorGroup.findMany({ where: { projectId: id } })).toMatchObject([
     { id: second.groupId },
   ]);

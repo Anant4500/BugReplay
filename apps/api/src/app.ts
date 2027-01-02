@@ -5,11 +5,13 @@ import express, { type Express } from 'express';
 import helmet from 'helmet';
 import type { QueueDeletion } from './lib/cleanup-queue.ts';
 import type { QueueErrors } from './lib/error-queue.ts';
+import type { QueuePasswordEmail } from './lib/password-queue.ts';
 import { handleError } from './middleware/error-handler.ts';
 import type { LimiterStore } from './middleware/rate-limit.ts';
 import { createAccessTokens } from './modules/auth/access-token.ts';
 import { authRouter } from './modules/auth/auth.route.ts';
 import { createAuthService } from './modules/auth/auth.service.ts';
+import { createPasswordService } from './modules/auth/password.service.ts';
 import { errorsRouter } from './modules/errors/errors.route.ts';
 import { createErrorsService } from './modules/errors/errors.service.ts';
 import { healthRouter } from './modules/health/health.route.ts';
@@ -37,14 +39,15 @@ export interface AppOptions {
   storage: ChunkStorage;
   queueErrors: QueueErrors;
   queueDeletion: QueueDeletion;
+  queuePasswordEmail: QueuePasswordEmail;
   healthChecks: HealthChecks;
   limiterStore: LimiterStore;
   ingestUsage: IngestUsage;
   ingestLimits?: IngestLimits;
   /** The project of the demo shop. Without it, visitors cannot open their own replay. */
   demoProjectKey?: string | undefined;
-  /** Only these people can create an account. Without it, everyone can. */
-  registrationEmails?: string[] | undefined;
+  /** If false, only the person who runs the server can create accounts. Default: true. */
+  isRegistrationOpen?: boolean;
   /** The number of proxies before the API, whose word about the visitor's address is trusted. */
   trustProxyHops?: number;
   /** Tests use a low value to stay fast. */
@@ -61,7 +64,13 @@ export function createApp(options: AppOptions): Express {
     prisma,
     accessTokens,
     bcryptCost,
-    registrationEmails: options.registrationEmails,
+    isRegistrationOpen: options.isRegistrationOpen ?? true,
+  });
+  const passwords = createPasswordService({
+    prisma,
+    auth: authService,
+    bcryptCost,
+    queuePasswordEmail: options.queuePasswordEmail,
   });
   const access = createProjectAccess(prisma);
   const projectsService = createProjectsService(prisma, access, queueDeletion);
@@ -95,7 +104,15 @@ export function createApp(options: AppOptions): Express {
   // Dashboard routes accept one exact origin.
   app.use(['/health', '/api'], cors({ origin: webOrigin, credentials: true }));
   app.use('/health', healthRouter(healthChecks));
-  app.use('/api/auth', authRouter({ webOrigin, service: authService, accessTokens, limiterStore }));
+  // Answers contain private data, tokens and links that work without a login. Nobody may keep a copy.
+  app.use('/api', (_req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    next();
+  });
+  app.use(
+    '/api/auth',
+    authRouter({ webOrigin, service: authService, passwords, accessTokens, limiterStore }),
+  );
   app.use(
     '/api/projects',
     projectsRouter({

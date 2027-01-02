@@ -1,5 +1,12 @@
 import {
+  FULL_SNAPSHOT,
+  INCREMENTAL,
   isVisitorAction,
+  META,
+  PLUGIN,
+  SOURCE_MOUSE,
+  SOURCE_MUTATION,
+  SOURCE_RESIZE,
   type ErrorRecord,
   type IngestBatch,
   type RequestRecord,
@@ -9,13 +16,7 @@ import { z } from 'zod';
 import { pathOf } from './format-url.ts';
 import { createPageText } from './page-text.ts';
 
-const FULL_SNAPSHOT = 2;
-const INCREMENTAL = 3;
-const META = 4;
-const PLUGIN = 6;
-const SOURCE_RESIZE = 4;
-const SOURCE_MUTATION = 0;
-const SOURCE_MOUSE = 2;
+/** rrweb's number for a click, among the mouse events. */
 const MOUSE_CLICK = 2;
 
 /** The SDK ends a session after one hour. Anything much longer has wrong times. */
@@ -84,6 +85,53 @@ function hasUsableSize(event: eventWithTime): boolean {
   return isSize(data.width) && isSize(data.height);
 }
 
+/** A message of the page's console, or null if the plugin's data has an unknown shape. */
+function toConsoleEntry(data: unknown, time: number): ConsoleEntry | null {
+  const message = consolePayloadSchema.safeParse(data);
+  if (!message.success) return null;
+  const { level, payload } = message.data.payload;
+  return { kind: 'console', time, level, text: payload.map(readable).join(' '), stack: '' };
+}
+
+const toErrorEntry = (error: ErrorRecord, time: number): ConsoleEntry => ({
+  kind: 'error',
+  time,
+  level: 'error',
+  text: `${error.type}: ${error.message}`,
+  stack: error.stack,
+});
+
+const toRequestEntry = (request: RequestRecord, time: number): RequestEntry => ({
+  ...request,
+  kind: 'request',
+  time,
+  failed: request.status === 0 || request.status >= 400,
+});
+
+/**
+ * Finds console messages that only repeat an uncaught error. Grouped by moment, so that thousands of errors
+ * do not have to be compared with each other.
+ */
+function createRepeatCheck(errors: { message: string; time: number }[]) {
+  const momentOf = (time: number) => Math.floor(time / SAME_ERROR_MS);
+  const messagesAt = new Map<number, string[]>();
+  for (const { message, time } of errors) {
+    const messages = messagesAt.get(momentOf(time)) ?? [];
+    if (message !== '' && messages.length < 50) {
+      messagesAt.set(momentOf(time), [...messages, message]);
+    }
+  }
+  return ({ level, time, text }: ConsoleEntry): boolean => {
+    const moment = momentOf(time);
+    return (
+      level === 'error' &&
+      [moment - 1, moment, moment + 1].some((near) =>
+        messagesAt.get(near)?.some((message) => text.includes(message)),
+      )
+    );
+  };
+}
+
 /**
  * Turns saved batches into something that can be played. The batches come from a public endpoint, so
  * any of them can be missing, late or made up.
@@ -128,17 +176,8 @@ export function buildRecording(batches: NumberedBatch[]): Recording {
       const type = raw.type;
 
       if (type === PLUGIN) {
-        const message = consolePayloadSchema.safeParse(raw.data);
-        if (message.success) {
-          const { level, payload } = message.data.payload;
-          consoleEntries.push({
-            kind: 'console',
-            time: lastTime - start,
-            level,
-            text: payload.map(readable).join(' '),
-            stack: '',
-          });
-        }
+        const entry = toConsoleEntry(raw.data, lastTime - start);
+        if (entry) consoleEntries.push(entry);
         continue;
       }
       if (!hasUsableSize(event)) continue;
@@ -178,29 +217,10 @@ export function buildRecording(batches: NumberedBatch[]): Recording {
     (event.type as number) === FULL_SNAPSHOT || isVisitorAction(event);
   const timeOf = (at: number) => Math.min(Math.max(at - start, 0), durationMs);
 
-  const errorEntries = errors.map((error): ConsoleEntry => ({
-    kind: 'error',
-    time: timeOf(error.at),
-    level: 'error',
-    text: `${error.type}: ${error.message}`,
-    stack: error.stack,
-  }));
-  // Grouped by moment, so that thousands of errors do not have to be compared with each other.
-  const messagesAt = new Map<number, string[]>();
-  for (const { message, at } of errors) {
-    const moment = Math.floor(timeOf(at) / SAME_ERROR_MS);
-    const messages = messagesAt.get(moment) ?? [];
-    if (message !== '' && messages.length < 50) messagesAt.set(moment, [...messages, message]);
-  }
-  const isRepeat = ({ level, time, text }: ConsoleEntry) => {
-    const moment = Math.floor(time / SAME_ERROR_MS);
-    return (
-      level === 'error' &&
-      [moment - 1, moment, moment + 1].some((near) =>
-        messagesAt.get(near)?.some((message) => text.includes(message)),
-      )
-    );
-  };
+  const errorEntries = errors.map((error) => toErrorEntry(error, timeOf(error.at)));
+  const isRepeat = createRepeatCheck(
+    errors.map(({ message, at }) => ({ message, time: timeOf(at) })),
+  );
 
   return {
     // The player starts counting at its first event, so that must be the start of the recording.
@@ -212,12 +232,7 @@ export function buildRecording(batches: NumberedBatch[]): Recording {
       (a, b) => a.time - b.time,
     ),
     requests: requests
-      .map((request) => ({
-        ...request,
-        kind: 'request' as const,
-        time: timeOf(request.at),
-        failed: request.status === 0 || request.status >= 400,
-      }))
+      .map((request) => toRequestEntry(request, timeOf(request.at)))
       .sort((a, b) => a.time - b.time),
     gaps: gaps.map((time) => time - start),
     actionTimes: [

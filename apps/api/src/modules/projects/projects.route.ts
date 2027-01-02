@@ -24,10 +24,6 @@ export function projectsRouter(options: ProjectsRouterOptions): Router {
   const { service, overview, accessTokens, limiterStore } = options;
   const router = Router();
 
-  router.use((_req, res, next) => {
-    res.set('Cache-Control', 'no-store');
-    next();
-  });
   // These routes use the access token and never a cookie, so they need no Origin check.
   router.use(requireAuth(accessTokens), express.json({ limit: '20kb' }));
 
